@@ -222,8 +222,8 @@ function conectar(){let pend=COLS.length;const listas=new Set();
   const subs=COLS.map(col=>db.escuchar(col,(docs,deCache)=>{const m=S[col];m.clear();for(const d of docs)m.set(d.id,d);
       if(!deCache&&!listas.has(col)){listas.add(col);if(--pend===0){if(llego)estado('');listo()}}
       if(llego)pintaTodo()},
-    err=>{clearTimeout(t);estado(err?.code==='permission-denied'?'Esta cuenta no tiene acceso a la casa.':'No se pudieron cargar los datos ('+(err?.code||'error')+').',1)}));
-  return()=>{clearTimeout(t);subs.forEach(f=>f());for(const c of COLS)S[c].clear();llego=false;pintaTodo()}}
+    err=>{clearTimeout(t);if(err?.code==='permission-denied'){estado('Esta cuenta no tiene acceso a la casa.');if(!$('dlgNo').open)$('dlgNo').showModal();return}estado('No se pudieron cargar los datos ('+(err?.code||'error')+').',1)}));
+  estado('Cargando…');return()=>{clearTimeout(t);subs.forEach(f=>f());for(const c of COLS)S[c].clear();llego=false;pintaTodo()}}
 const pintaTodo=()=>{pintaMercado();pintaViajes();pintaCasa();pintaNotas()};
 filtros();pintaTodo();
 
@@ -241,8 +241,13 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();lMsg('');$('lOk').disabled=tru
 $('lOlvido').onclick=async()=>{const c=$('lCorreo').value.trim();if(!c){lMsg('Escribe primero tu correo.');return}
   try{await sesion.olvido(c);lMsg('Si ese correo tiene cuenta, te llegará un mensaje para cambiarla.')}catch(e){lMsg(MSG[e?.code]||'No se pudo enviar el correo.')}};
 $('salir').onclick=()=>sesion.salir();
+const reintenta=()=>{$('dlgNo').close();parar?.();parar=conectar()};
+$('noOtra').onclick=reintenta;
+$('noSalir').onclick=()=>{$('dlgNo').close();sesion.salir()};
+// El iPhone no recarga la app al volver a ella: si estaba sin acceso, probamos otra vez.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('dlgNo').open)reintenta()});
 if(!sesion){$('login').hidden=false;$('lOk').disabled=true;lMsg('Falta conectar la app con Firebase.')}
 else sesion.alCambiar(u=>{if(u)navigator.storage?.persist?.().catch(()=>{}); // pide al teléfono no borrar la sesión guardada
-  parar?.();parar=null;db=u?datos:null;$('login').hidden=!!u;if(u)parar=conectar();else abre(null)});
+  parar?.();parar=null;db=u?datos:null;$('login').hidden=!!u;$('noCorreo').textContent=u?.email||'';if(u)parar=conectar();else abre(null)});
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

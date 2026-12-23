@@ -28,6 +28,14 @@
   </form>
 </div>
 
+<dialog id="dlgNo"><form method="dialog">
+  <h2 style="margin:0">Sin acceso</h2>
+  <p>Entraste, pero Firebase no deja ver la casa a esta cuenta:</p>
+  <p><b id="noCorreo"></b></p>
+  <p>En Firestore, pestaña Reglas, ese correo debe estar escrito igual, en minúsculas y entre comillas. Luego toca Publicar, espera un minuto y reintenta.</p>
+  <div class="acts"><button type="button" class="go" id="noOtra">Reintentar</button><button type="button" class="ghost" id="noSalir">Usar otra cuenta</button></div>
+</form></dialog>
+
 <dialog id="dlgImp"><form method="dialog">
   <h2 style="margin:0">Traer los datos</h2>
   <p>La casa está vacía. Elige el archivo vinotinto-datos.json para copiar todo lo que ya tenían.</p>
