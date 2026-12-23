@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vinotinto</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e8a42e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vinotinto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="icon" href="img/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="login" hidden>
+  <form id="fLogin">
+    <h1>Vinotinto<em>.</em></h1>
+    <label>Correo<input type="email" id="lCorreo" autocomplete="username" required></label>
+    <label>Contraseña<input type="password" id="lClave" autocomplete="current-password" required></label>
+    <button class="go" id="lOk">Entrar</button>
+    <button type="button" class="olvido" id="lOlvido">Olvidé mi contraseña</button>
+    <p id="lMsg" role="status"></p>
+  </form>
+</div>
+
+<dialog id="dlgImp"><form method="dialog">
+  <h2 style="margin:0">Traer los datos</h2>
+  <p>La casa está vacía. Elige el archivo vinotinto-datos.json para copiar todo lo que ya tenían.</p>
+  <input type="file" id="impFile" accept=".json,application/json" aria-label="Archivo de datos">
+  <p id="impMsg" role="status"></p>
+  <div class="acts"><button class="ghost" value="cancel">Ahora no</button></div>
+</form></dialog>
+
+<div id="home">
+  <div class="pan" id="pan"><svg id="room" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" role="group" aria-label="La sala de Vino Tintos"><image href="img/menu.jpg" x="0" y="0" width="1152" height="864"/><g class="hot" data-v="viajes" tabindex="0" role="button" aria-label="Abrir Viajes"><path class="zone" d="M0 60H412V864H0Z"/><g class="pin"><rect x="176.0" y="442" width="160" height="68" rx="5" fill="#1a1714"/><rect x="170.0" y="436" width="160" height="68" rx="5" fill="none" stroke="#1a1714" stroke-width="14"/><rect x="170.0" y="436" width="160" height="68" rx="5" fill="none" stroke="#aeb4ba" stroke-width="9"/><rect x="170.0" y="436" width="160" height="68" rx="5" fill="none" stroke="#f4f6f7" stroke-width="3" transform="translate(-1.5 -1.5)"/><rect x="170.0" y="436" width="160" height="68" rx="5" fill="#fffaf0" stroke="#1a1714" stroke-width="2.5"/><rect x="184.0" y="449" width="10" height="10" fill="#2f5fd6" stroke="#1a1714" stroke-width="2"/><text x="200.0" y="466" style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-style:normal;font-size:24px" fill="#1a1714">Viajes</text><text id="hVia" x="183.0" y="489" class="sub" fill="#1a1714">Maletas</text></g></g><g class="hot" data-v="mercado" tabindex="0" role="button" aria-label="Abrir Mercado"><path class="zone" d="M465 330H790V585H465Z"/><g class="pin"><rect x="549.0" y="397" width="170" height="68" rx="5" fill="#1a1714"/><rect x="543.0" y="391" width="170" height="68" rx="5" fill="none" stroke="#1a1714" stroke-width="14"/><rect x="543.0" y="391" width="170" height="68" rx="5" fill="none" stroke="#aeb4ba" stroke-width="9"/><rect x="543.0" y="391" width="170" height="68" rx="5" fill="none" stroke="#f4f6f7" stroke-width="3" transform="translate(-1.5 -1.5)"/><rect x="543.0" y="391" width="170" height="68" rx="5" fill="#fffaf0" stroke="#1a1714" stroke-width="2.5"/><rect x="557.0" y="404" width="10" height="10" fill="#f2553f" stroke="#1a1714" stroke-width="2"/><text x="573.0" y="421" style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-style:normal;font-size:24px" fill="#1a1714">Mercado</text><text id="hMer" x="556.0" y="444" class="sub" fill="#1a1714">La cocina</text></g></g><g class="hot" data-v="casa" tabindex="0" role="button" aria-label="Abrir Casa"><path class="zone" d="M612 500H992V812H612Z"/><g class="pin"><rect x="736.0" y="622" width="160" height="68" rx="5" fill="#1a1714"/><rect x="730.0" y="616" width="160" height="68" rx="5" fill="none" stroke="#1a1714" stroke-width="14"/><rect x="730.0" y="616" width="160" height="68" rx="5" fill="none" stroke="#aeb4ba" stroke-width="9"/><rect x="730.0" y="616" width="160" height="68" rx="5" fill="none" stroke="#f4f6f7" stroke-width="3" transform="translate(-1.5 -1.5)"/><rect x="730.0" y="616" width="160" height="68" rx="5" fill="#fffaf0" stroke="#1a1714" stroke-width="2.5"/><rect x="744.0" y="629" width="10" height="10" fill="#a8d5c5" stroke="#1a1714" stroke-width="2"/><text x="760.0" y="646" style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-style:normal;font-size:24px" fill="#1a1714">Casa</text><text id="hCasa" x="743.0" y="669" class="sub" fill="#1a1714">Pendientes</text></g></g><g class="hot" data-v="notas" tabindex="0" role="button" aria-label="Abrir Calendario"><path class="zone" d="M862 285H1042V412H862Z"/><g class="pin"><rect x="908.0" y="442" width="196" height="68" rx="5" fill="#1a1714"/><rect x="902.0" y="436" width="196" height="68" rx="5" fill="none" stroke="#1a1714" stroke-width="14"/><rect x="902.0" y="436" width="196" height="68" rx="5" fill="none" stroke="#aeb4ba" stroke-width="9"/><rect x="902.0" y="436" width="196" height="68" rx="5" fill="none" stroke="#f4f6f7" stroke-width="3" transform="translate(-1.5 -1.5)"/><rect x="902.0" y="436" width="196" height="68" rx="5" fill="#fffaf0" stroke="#1a1714" stroke-width="2.5"/><rect x="916.0" y="449" width="10" height="10" fill="#e8a42e" stroke="#1a1714" stroke-width="2"/><text x="932.0" y="466" style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-style:normal;font-size:24px" fill="#1a1714">Calendario</text><text id="hNot" x="915.0" y="489" class="sub" fill="#1a1714">Fechas importantes</text></g></g></svg></div>
+  <header class="hh"><div class="brand"><div class="bt"><h1>Vinotinto<em>.</em></h1><div class="yo" role="group" aria-label="Quién está usando la app"><button id="yoJS" aria-pressed="false">JS</button><button id="yoLD" aria-pressed="false">LD</button></div></div><ul class="res" id="res" aria-label="Pendientes de la casa"></ul></div><div class="peek" id="peek" hidden><div class="pk-h"><i id="pkC"></i><b id="pkT"></b><span class="pkn" id="pkN" hidden></span><button class="pk-x" id="pkX" aria-label="Cerrar">×</button></div><ul id="pkL"></ul><button class="pk-go" id="pkGo"></button></div></header>
+  <p class="hint" aria-hidden="true">← Desliza para ver toda la sala →</p>
+</div>
+<div id="app" hidden>
+  <div class="band"><img class="bi" data-s="mercado" src="img/cocina.jpg" alt="" style="object-position:40% 55%"><img class="bi" data-s="viajes" src="img/musica.jpg" alt="" style="object-position:40% 45%"><img class="bi" data-s="notas" src="img/afiches.jpg" alt="" style="object-position:45% 50%"><img class="bi" data-s="casa" src="img/sofa.jpg" alt="" style="object-position:50% 45%"><div class="bin">
+    <button class="back" id="aSala"><span aria-hidden="true">←</span> Sala</button>
+    <div class="ttl"><h1 id="secT">Mercado</h1><p id="secS"></p></div>
+  </div></div>
+<nav role="tablist"><div>
+    <button role="tab" id="tab-mercado" data-v="mercado" aria-selected="true">Mercado<b id="nMer" hidden></b></button>
+    <button role="tab" id="tab-viajes" data-v="viajes" aria-selected="false">Viajes</button>
+    <button role="tab" id="tab-casa" data-v="casa" aria-selected="false">Casa<b id="nCasa" hidden></b></button>
+</div></nav>
+<main>
+  <p class="note" id="estado">Cargando…</p>
+
+  <section id="v-mercado">
+    <h2><span class="press">Por comprar</span> <small id="cuenta"></small></h2>
+    <div id="comprar" class="big table"></div>
+    <h2 class="press">Catálogo</h2>
+    <input class="search" id="q" type="search" placeholder="Buscar o agregar producto" autocomplete="off">
+    <div class="bar" id="tipos"></div>
+    <div class="bar" id="duenos"></div>
+    <div id="nuevoBox"></div>
+    <ul id="catalogo" class="table"></ul>
+  </section>
+
+  <section id="v-viajes" hidden>
+    <div id="viajeLista">
+      <h2 class="press">Viajes</h2>
+      <form class="line" id="fViaje">
+        <input type="text" id="vNombre" placeholder="Nuevo viaje, por ejemplo México" required>
+        <input type="date" id="vFecha" aria-label="Fecha de salida">
+        <select id="vClima" aria-label="Clima" required><option value="">¿Qué clima?</option><option value="frio">Frío</option><option value="intermedio">Intermedio</option><option value="caliente">Caliente</option></select>
+        <button class="go">Crear</button>
+      </form>
+      <div class="trips" id="trips"></div>
+    </div>
+    <div id="viajeDet" hidden>
+      <button class="ghost" id="volver">← Todos los viajes</button>
+      <h2 id="vTitulo" class="press"></h2>
+      <p class="note" id="vSub"></p>
+      <form class="line" id="fItem">
+        <input type="text" id="iNombre" placeholder="Agregar a la maleta" required>
+        <select id="iCat" aria-label="Categoría"><option>Ropa</option><option>Documentos</option><option>Aseo</option><option selected>Extras</option></select>
+        <button class="go">Agregar</button>
+      </form>
+      <div class="bar"><button class="ghost" id="basica">Completar lista según clima</button><button class="ghost danger" id="borrarViaje">Borrar viaje</button></div>
+      <ul id="items" class="table"></ul>
+    </div>
+  </section>
+
+  <section id="v-casa" hidden>
+    <form class="line" id="fCasa">
+      <input type="text" id="cNombre" placeholder="Pendiente o pago, por ejemplo recoger ropa" required>
+      <select id="cTipo" aria-label="Tipo"><option value="tarea">Pendiente</option><option value="pago">Pago</option></select>
+      <select id="cQuien" aria-label="Responsable"><option>Ambos</option><option>JS</option><option>LD</option></select>
+      <input type="date" id="cFecha" aria-label="Fecha">
+      <select id="cRep" aria-label="Repetir"><option value="">No se repite</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="anio">Cada año</option></select>
+      <button class="go">Agregar</button>
+    </form>
+    <h2><span class="press">Pagos</span> <small>servicios y administración</small></h2>
+    <ul id="pagos" class="table"></ul>
+    <h2 class="press">Pendientes</h2>
+    <ul id="tareas" class="table"></ul>
+    <details><summary id="hechosSum">Hechos</summary><ul id="hechos"></ul></details>
+  </section>
+  <section id="v-notas" hidden>
+    <form class="line" id="fFecha">
+      <input type="text" id="fNombre" placeholder="Cumpleaños, aniversario, cita…" required>
+      <input type="date" id="fDia" aria-label="Fecha" required>
+      <input type="time" id="fHora" aria-label="Hora (opcional)">
+      <select id="fQuien" aria-label="De quién"><option>Ambos</option><option>JS</option><option>LD</option></select>
+      <select id="fRep" aria-label="Repetir"><option value="">No se repite</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="anio">Cada año</option></select>
+      <button class="go">Agregar</button>
+    </form>
+    <h2>Próximas <small id="nCuenta"></small></h2>
+    <ul id="fechas" class="table"></ul>
+    <div class="bar"><button class="ghost" id="icsTodo">Pasar al calendario</button></div>
+    <details><summary id="pasadasSum">Pasadas</summary><ul id="pasadas"></ul></details>
+  </section>
+  <div class="bar pie"><button class="ghost" id="salir">Cerrar sesión</button></div>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="fDlg">
+  <h2 id="dTit" style="margin:0">Producto</h2>
+  <label>Nombre<input type="text" id="dNombre" required></label>
+  <label>Tipo<select id="dTipo"></select></label>
+  <label>De quién<select id="dDueno"><option>Ambos</option><option>JS</option><option>LD</option></select></label>
+  <label>Enlace (opcional)<input type="url" id="dUrl" placeholder="https://"></label>
+  <div class="acts"><button class="go" id="dOk" value="ok">Guardar</button><button class="ghost" value="cancel" formnovalidate>Cancelar</button><button class="ghost danger" id="dDel" value="del" formnovalidate>Eliminar</button></div>
+</form></dialog>
+
+<dialog id="dlgC"><form method="dialog" id="fDlgC">
+  <h2 id="cTit" style="margin:0">Editar</h2>
+  <label>Nombre<input type="text" id="eNombre" required></label>
+  <label>Tipo<select id="eTipo"><option value="tarea">Pendiente</option><option value="pago">Pago</option></select></label>
+  <label>Responsable<select id="eQuien"><option>Ambos</option><option>JS</option><option>LD</option></select></label>
+  <label>Fecha<input type="date" id="eFecha"></label>
+  <label>Repetir<select id="eRep" aria-label="Repetir"><option value="">No se repite</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="anio">Cada año</option></select></label>
+  <div class="acts"><button class="go" value="ok">Guardar</button><button class="ghost" value="cancel" formnovalidate>Cancelar</button><button class="ghost danger" value="del" formnovalidate>Eliminar</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo">Deshacer</button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
