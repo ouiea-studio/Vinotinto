@@ -242,6 +242,7 @@ $('lOlvido').onclick=async()=>{const c=$('lCorreo').value.trim();if(!c){lMsg('Es
   try{await sesion.olvido(c);lMsg('Si ese correo tiene cuenta, te llegará un mensaje para cambiarla.')}catch(e){lMsg(MSG[e?.code]||'No se pudo enviar el correo.')}};
 $('salir').onclick=()=>sesion.salir();
 if(!sesion){$('login').hidden=false;$('lOk').disabled=true;lMsg('Falta conectar la app con Firebase.')}
-else sesion.alCambiar(u=>{parar?.();parar=null;db=u?datos:null;$('login').hidden=!!u;if(u)parar=conectar();else abre(null)});
+else sesion.alCambiar(u=>{if(u)navigator.storage?.persist?.().catch(()=>{}); // pide al teléfono no borrar la sesión guardada
+  parar?.();parar=null;db=u?datos:null;$('login').hidden=!!u;if(u)parar=conectar();else abre(null)});
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
