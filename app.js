@@ -235,19 +235,29 @@ $('impFile').onchange=async()=>{const f=$('impFile').files[0];if(!f)return;$('im
 /* ---------- Acceso ---------- */
 const MSG={'auth/invalid-credential':'El correo o la contraseña no coinciden.','auth/wrong-password':'El correo o la contraseña no coinciden.','auth/user-not-found':'El correo o la contraseña no coinciden.','auth/invalid-email':'Revisa el correo.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'Sin conexión a internet.'};
 const lMsg=t=>$('lMsg').textContent=t;
+// Correo de quien entró en este teléfono; se borra solo con "Cerrar sesión".
+const marca=c=>{try{c?localStorage.setItem('casa-correo',c):localStorage.removeItem('casa-correo')}catch(e){}};
+const marcado=()=>{try{return localStorage.getItem('casa-correo')||''}catch(e){return''}};
+// Si la sesión debería estar y no aparece, la app se recarga hasta dos veces antes de pedir la contraseña.
+function recupera(){const c=marcado();if(!c)return false;
+  try{const n=+sessionStorage.getItem('casa-intentos')||0;if(n<2&&navigator.onLine){sessionStorage.setItem('casa-intentos',n+1);setTimeout(()=>location.reload(),600);return true}sessionStorage.removeItem('casa-intentos')}catch(e){}
+  $('lCorreo').value=c;lMsg('La sesión se cerró sola. Entra una vez más.');return false}
 $('fLogin').onsubmit=async e=>{e.preventDefault();lMsg('');$('lOk').disabled=true;
   try{await sesion.entrar($('lCorreo').value.trim(),$('lClave').value);$('lClave').value=''}catch(e){lMsg(MSG[e?.code]||'No se pudo entrar ('+(e?.code||'error')+').')}
   $('lOk').disabled=false};
 $('lOlvido').onclick=async()=>{const c=$('lCorreo').value.trim();if(!c){lMsg('Escribe primero tu correo.');return}
   try{await sesion.olvido(c);lMsg('Si ese correo tiene cuenta, te llegará un mensaje para cambiarla.')}catch(e){lMsg(MSG[e?.code]||'No se pudo enviar el correo.')}};
-$('salir').onclick=()=>sesion.salir();
+const salir=()=>{marca('');return sesion.salir()};
+$('salir').onclick=salir;
 const reintenta=()=>{$('dlgNo').close();parar?.();parar=conectar()};
 $('noOtra').onclick=reintenta;
-$('noSalir').onclick=()=>{$('dlgNo').close();sesion.salir()};
+$('noSalir').onclick=()=>{$('dlgNo').close();salir()};
 // El iPhone no recarga la app al volver a ella: si estaba sin acceso, probamos otra vez.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('dlgNo').open)reintenta()});
 if(!sesion){$('login').hidden=false;$('lOk').disabled=true;lMsg('Falta conectar la app con Firebase.')}
 else sesion.alCambiar(u=>{if(u)navigator.storage?.persist?.().catch(()=>{}); // pide al teléfono no borrar la sesión guardada
-  parar?.();parar=null;db=u?datos:null;$('login').hidden=!!u;$('noCorreo').textContent=u?.email||'';if(u)parar=conectar();else abre(null)});
+  parar?.();parar=null;db=u?datos:null;
+  if(u){marca(u.email);lMsg('');try{sessionStorage.removeItem('casa-intentos')}catch(e){}}else if(recupera())return;
+  $('login').hidden=!!u;$('noCorreo').textContent=u?.email||'';if(u)parar=conectar();else abre(null)});
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

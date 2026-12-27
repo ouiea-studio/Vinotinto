@@ -1,7 +1,7 @@
 // Conexión con Firebase: sesión (correo y contraseña) y datos de la casa (Firestore).
 import {
-  initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, connectAuthEmulator,
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
+  initializeApp, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, connectAuthEmulator,
+  initializeFirestore, persistentLocalCache, memoryLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
   collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch,
 } from './vendor/firebase.js';
 import { firebaseConfig } from './config.js';
@@ -19,12 +19,32 @@ function pronto(promesa, alFallar) {
   return Promise.race([promesa, espera]).finally(() => { respondido = true; });
 }
 
+// ¿Responde IndexedDB ahora mismo? Si no, Firestore se quedaría esperando sin mostrar nada.
+function hayIndexedDB() {
+  return new Promise(r => {
+    setTimeout(() => r(false), 1500);
+    try {
+      const q = indexedDB.open('vinotinto-prueba');
+      q.onsuccess = () => { q.result.close(); r(true); };
+      q.onerror = () => r(false);
+    } catch (e) { r(false); }
+  });
+}
+
 if (firebaseConfig) {
   const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
+  // La sesión va en localStorage. En iPhone, IndexedDB (lo que Firebase usa por defecto)
+  // a veces no responde al abrir la app, y Firebase lo toma como "nadie ha entrado".
+  // IndexedDB queda de segunda para recoger las sesiones que ya estaban guardadas ahí.
+  const idb = await hayIndexedDB();
+  const auth = initializeAuth(app, {
+    persistence: idb ? [browserLocalPersistence, indexedDBLocalPersistence] : [browserLocalPersistence],
+  });
   auth.languageCode = 'es';
   const fs = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    localCache: idb
+      ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      : memoryLocalCache(),
   });
   if (firebaseConfig.emulador) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
