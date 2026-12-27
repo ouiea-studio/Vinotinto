@@ -56,13 +56,14 @@ if (firebaseConfig) {
     entrar: (correo, clave) => signInWithEmailAndPassword(auth, correo, clave),
     olvido: correo => sendPasswordResetEmail(auth, correo),
     salir: () => signOut(auth),
+    token: () => auth.currentUser.getIdToken(),
   };
 
   datos = {
     set: (col, id, data, alFallar) => pronto(setDoc(doc(fs, col, id), data), alFallar),
     del: (col, id, alFallar) => pronto(deleteDoc(doc(fs, col, id)), alFallar),
     escuchar: (col, f, alFallar) => onSnapshot(collection(fs, col), { includeMetadataChanges: true },
-      s => f(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), alFallar),
+      s => f(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache, s.metadata.hasPendingWrites), alFallar),
     // Copia inicial: { mercado: { id: {...} }, viajes: {...}, ... }
     async importar(todo) {
       const filas = COLS.flatMap(c => Object.entries(todo[c] || {}).map(([id, d]) => [c, id, d]));

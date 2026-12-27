@@ -8,3 +8,6 @@ export const firebaseConfig = {
   messagingSenderId: '906643580879',
   appId: '1:906643580879:web:40267b8b3954dd858c94ba',
 };
+
+// Dirección del código que lleva las fechas a Google Calendar (google/Codigo.gs). Vacía = apagado.
+export const googleCalendar = '';

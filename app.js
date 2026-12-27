@@ -1,5 +1,6 @@
 import {datos,sesion,COLS} from './datos.js';
 import {iniciaViajes,CATS,catOf,esMaleta} from './viajes.js';
+import {iniciaGoogle,hayGoogle} from './google.js';
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,7 +157,8 @@ async function bajaIcs(list,name){if(!list.length){estado('No hay fechas próxim
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'fecha';
-$('icsTodo').onclick=()=>bajaIcs(proximas(),'vinotinto-fechas.ics');
+if(hayGoogle)$('icsTodo').textContent='Actualizar Google Calendar';
+$('icsTodo').onclick=async()=>{if(!hayGoogle)return bajaIcs(proximas(),'vinotinto-fechas.ics');if(!goo)return;$('icsTodo').disabled=true;toast(await goo.ahora()?'Google Calendar está al día':'No se pudo actualizar Google Calendar');$('icsTodo').disabled=false};
 async function accionF(e){const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id;
   if(b.dataset.a==='viaje'){abre('viajes');vj.abre(id.slice(6));return}
   const o=S.fechas.get(id);if(!o)return;
@@ -193,15 +195,15 @@ $('res').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;pee
 /* ---------- Datos ---------- */
 const pinta={mercado:pintaMercado,viajes:pintaViajes,items:pintaViajes,casa:pintaCasa,fechas:pintaNotas};
 filtros();pintaMercado();pintaViajes();pintaCasa();pintaNotas();
-let parar=null;
-function conectar(){let pend=COLS.length;const listas=new Set();
+let parar=null,goo=null;
+function conectar(){let pend=COLS.length;const listas=new Set();const g=goo=iniciaGoogle(sesion.token);
   const listo=()=>{if(llego)return;llego=true;clearTimeout(t);estado('');pintaTodo();if(!COLS.some(c=>S[c].size)&&navigator.onLine)$('dlgImp').showModal()};
   const t=setTimeout(()=>{if(COLS.some(c=>S[c].size)){listo();estado('Sin conexión. Los cambios se envían al volver la señal.',1)}else estado('Los datos aún no cargan. Revisa tu conexión.',1)},6000);
-  const subs=COLS.map(col=>db.escuchar(col,(docs,deCache)=>{const m=S[col];m.clear();for(const d of docs)m.set(d.id,d);
+  const subs=COLS.map(col=>db.escuchar(col,(docs,deCache,porEnviar)=>{g.datos(col,docs,deCache||porEnviar);const m=S[col];m.clear();for(const d of docs)m.set(d.id,d);
       if(!deCache&&!listas.has(col)){listas.add(col);if(--pend===0){if(llego)estado('');listo()}}
       if(llego)pintaTodo()},
     err=>{clearTimeout(t);if(err?.code==='permission-denied'){estado('Esta cuenta no tiene acceso a la casa.');if(!$('dlgNo').open)$('dlgNo').showModal();return}estado('No se pudieron cargar los datos ('+(err?.code||'error')+').',1)}));
-  estado('Cargando…');return()=>{clearTimeout(t);subs.forEach(f=>f());for(const c of COLS)S[c].clear();llego=false;pintaTodo()}}
+  estado('Cargando…');return()=>{clearTimeout(t);g.para();goo=null;subs.forEach(f=>f());for(const c of COLS)S[c].clear();llego=false;pintaTodo()}}
 const pintaTodo=()=>{pintaMercado();pintaViajes();pintaCasa();pintaNotas()};
 filtros();pintaTodo();
 
