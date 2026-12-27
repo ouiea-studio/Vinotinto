@@ -1,0 +1,77 @@
+// Viajes de punta a punta contra los emuladores (mismas rutas que prueba.mjs).
+// El clima habitual y las ciudades van al servicio real; el pronóstico se simula.
+import { createRequire } from 'module'; import { execFileSync } from 'child_process'; import fs from 'fs';
+const { chromium, devices } = createRequire('/tmp/emu/')('playwright-core');
+const U = 'http://127.0.0.1:5005/', ok = (n, c, x = '') => console.log(c ? 'OK  ' : 'FAIL', n, x);
+const auth = 'http://127.0.0.1:9099', fsu = 'http://127.0.0.1:8080';
+await fetch(fsu + '/emulator/v1/projects/demo-vinotinto/databases/(default)/documents', { method: 'DELETE' });
+for (const e of ['a@test.co', 'b@test.co']) await fetch(auth + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, password: 'prueba123' }) });
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-proxy-server'] }), errs = [];
+const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let sinServicio = false; const pedidos = [];
+const mk = async (e, dev = 'iPhone 13') => {
+  const c = await b.newContext({ ...devices[dev], permissions: ['clipboard-write', 'clipboard-read'], serviceWorkers: 'block' }); const p = await c.newPage();
+  p.on('pageerror', x => errs.push(x.message));
+  await p.route(/open-meteo\.com/, r => {
+    const u = r.request().url(); pedidos.push(u); if (sinServicio) return r.abort();
+    if (u.includes('/v1/forecast')) { const q = new URL(u).searchParams, t = []; for (let i = -1; i < 20; i++) if (D(i) >= q.get('start_date') && D(i) <= q.get('end_date')) t.push(D(i)); return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { daily: { time: t, temperature_2m_max: t.map(() => 30.4), temperature_2m_min: t.map(() => 20.6), precipitation_probability_max: t.map(() => 80) } } }); }
+    try { r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: execFileSync('curl', ['-sS', '-m', '20', u]) }); } catch { r.abort(); }
+  });
+  await p.goto(U); await p.waitForSelector('#login:not([hidden])'); await p.fill('#lCorreo', e); await p.fill('#lClave', 'prueba123'); await p.click('#lOk'); await p.waitForSelector('#login[hidden]', { state: 'attached' }); return p;
+};
+const foto = (p, n) => p.screenshot({ path: `/tmp/t/v${n}.png` }), tx = (p, s) => p.textContent(s), W = (p, t = 700) => p.waitForTimeout(t);
+const tab = (p, t) => p.click(`#vBar [data-tab=${t}]`);
+const A = await mk('a@test.co');
+await A.waitForSelector('#dlgImp[open]'); await A.setInputFiles('#impFile', '/tmp/data/vinotinto-datos.json'); await A.waitForSelector('#dlgImp:not([open])', { state: 'attached' });
+const B = await mk('b@test.co');
+for (const p of [A, B]) await p.goto(U + '#viajes'); await W(A, 1200);
+// Viaje que ya existía
+ok('viaje viejo en la lista', await A.locator('#viajeLista .viaje').count() === 1); await foto(A, 1);
+await A.click('#viajeLista .viaje'); await foto(A, 2); await tab(A, 'mal');
+ok('maleta vieja completa', await A.locator('#viajeDet .chk').count() === 21, await tx(A, '#viajeDet h2')); await foto(A, 3);
+await tab(A, 'plan'); await tab(A, 'rsv'); ok('viejo sin errores', !errs.length);
+await A.click('.meta button'); ok('viejo: pide clima a mano', await A.isVisible('#vf-clima'));
+await A.fill('#vf-fin', await A.evaluate(() => { const v = document.getElementById('vf-f').value.split('-').map(Number); const d = new Date(v[0], v[1] - 1, v[2] + 4); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }));
+await A.click('#vF .n'); await W(A); ok('viejo: conserva maleta y nombre', (await tab(A, 'mal'), await A.locator('#viajeDet .chk').count()) === 21);
+await A.click('#aSala'); ok('volver a la lista', await A.isVisible('#viajeLista') && !await A.isVisible('#vBar'));
+// Viaje nuevo, lejos: clima habitual real
+await A.click('[data-form=viajes]'); await A.locator('#vf-lug').pressSequentially('oaxac', { delay: 30 }); await A.waitForSelector('#vSug button', { timeout: 9000 }); await foto(A, 4);
+await A.tap('#vSug button >> nth=0'); await A.fill('#vf-f', D(60)); await A.fill('#vf-fin', D(65)); await A.waitForFunction(() => /habitual/.test(document.getElementById('vTmp').textContent), null, { timeout: 30000 });
+ok('clima habitual', true, await tx(A, '#vTmp')); await foto(A, 5); await A.click('#vF .n'); await W(A, 1500);
+ok('abre el viaje', (await tx(A, '#secT')).startsWith('Oaxaca'), await tx(A, '.meta')); await foto(A, 6);
+await tab(A, 'mal'); const n0 = await A.locator('#viajeDet .chk').count(); ok('maleta genérica', n0 >= 22 && !(await tx(A, '#viajeDet')).includes('×'), n0); await foto(A, 7);
+await A.click('[data-completa]'); await W(A); ok('completar no duplica', await A.locator('#viajeDet .chk').count() === n0);
+// Reserva una sola vez
+await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await foto(A, 8);
+await A.fill('#vf-n', 'Vuelo <b>de ida</b>'); await A.fill('#vf-f', D(60)); await A.fill('#vf-h', '07:40'); await A.fill('#vf-cod', 'PRUEBA1'); await A.fill('#vf-lugar', 'Aeropuerto'); await A.fill('#vf-url', 'https://example.com/x'); await A.click('#vF .n'); await W(A);
+await tab(A, 'rsv'); ok('en Reservas', (await tx(A, '#viajeDet')).includes('Vuelo <b>de ida</b>'));
+await tab(A, 'plan'); ok('en Plan', (await tx(A, '#viajeDet .caja')).includes('PRUEBA1')); await tab(A, 'res'); ok('en Resumen', (await tx(A, '.sig')).includes('PRUEBA1')); await foto(A, 9);
+await A.click('.sig .cop'); ok('copiar', await A.evaluate(() => navigator.clipboard.readText()) === 'PRUEBA1');
+// Hotel, idea, pendiente, dato
+await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await A.click('.tipos label >> nth=1'); await A.fill('#vf-n', 'Hotel'); await A.fill('#vf-f', D(60)); await A.fill('#vf-f2', D(63)); await A.click('#vF .n'); await W(A);
+await tab(A, 'plan'); await A.click('.dias button >> nth=1'); ok('dormimos en', (await tx(A, '.duer')).includes('Hotel'));
+await A.click('#viajeDet h2:last-of-type button'); await A.fill('#vf-n', 'Mirador'); await A.click('#vF .n'); await W(A); await A.click('[data-pon]'); await W(A); ok('idea pasa al día', (await tx(A, '#viajeDet .caja')).includes('Mirador')); await foto(A, 10);
+await A.click('#tUndo'); await W(A); ok('deshacer idea', await A.locator('[data-pon]').count() === 1);
+await tab(A, 'res'); await A.click('[data-form=pend]'); await A.fill('#vf-n', 'Regar matas'); await A.click('#vF .n'); await A.click('[data-form=mano]'); await A.fill('#vf-n', 'Dirección'); await A.fill('#vf-d', 'Calle 1'); await A.click('#vF .n'); await W(A);
+// El otro teléfono
+await B.click('#viajeLista .viaje:has-text("Oaxaca")'); ok('B ve todo', /Regar matas/.test(await tx(B, '#viajeDet')) && /Calle 1/.test(await tx(B, '#viajeDet')));
+await B.click('#viajeDet .chk'); await W(A); ok('B marca, A lo ve', await A.locator('.fila.ok').count() === 1);
+// Los datos de viaje no se cuentan como maleta en la sala
+await B.click('#aSala'); await B.click('#aSala'); await W(B); ok('sala visible', await B.isVisible('#home') && !await B.isVisible('#vBar')); ok('resumen sala', !/undefined|NaN/.test(await tx(B, '#res')), (await tx(B, '#res')).replace(/\s+/g, ' ')); await B.click('#res [data-v=viajes]'); ok('panel sin reservas', !/PRUEBA|Regar/.test(await tx(B, '#pkL'))); await foto(B, 11);
+// Sin señal
+await A.context().setOffline(true); await A.click('[data-form=mano] >> nth=0'); await A.fill('#vf-n', 'Taxi'); await A.fill('#vf-d', '555 0100'); await A.click('#vF .n'); await W(A); ok('sin señal guarda', (await tx(A, '#viajeDet')).includes('555 0100')); await A.context().setOffline(false);
+// Servicio caído: clima a mano
+sinServicio = true; await A.click('#aSala'); await A.click('[data-form=viajes]'); await A.fill('#vf-lug', 'Pueblo X'); await A.waitForSelector('#vf-clima', { state: 'visible' }); await A.fill('#vf-f', D(-1)); await A.fill('#vf-fin', D(2)); await A.selectOption('#vf-clima', 'frio'); await A.click('#vF .n'); await W(A, 1500);
+ok('clima a mano', (await tx(A, '.meta')).includes('Clima frío'), await tx(A, '.meta')); await tab(A, 'mal'); ok('lista de frío', (await tx(A, '#viajeDet')).includes('Abrigo')); sinServicio = false;
+// En viaje, con pronóstico
+await A.click('.meta button'); await A.locator('#vf-lug').fill('cartagena'); await A.waitForSelector('#vSug button', { timeout: 9000 }); await A.tap('#vSug button >> nth=0'); await A.waitForFunction(() => /Pronóstico/.test(document.getElementById('vTmp').textContent), null, { timeout: 9000 }); await A.click('#vF .n'); await W(A, 1500);
+ok('pronóstico', (await tx(A, '.meta')).includes('pronóstico'), await tx(A, '.meta')); await tab(A, 'res'); ok('modo en viaje', /Hoy/.test(await tx(A, '#viajeDet')) && !/Antes de salir/.test(await tx(A, '#viajeDet'))); await foto(A, 12);
+// Eliminar y borrar viaje
+await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel'); await A.waitForSelector('#tUndo', { state: 'visible' }); ok('borrar viaje', !(await tx(A, '#viajeLista')).includes('Pueblo X')); await A.click('#tUndo'); await W(A, 1500); ok('deshacer borrado', (await tx(A, '#viajeLista')).includes('Pueblo X'));
+await A.click('#viajeLista .viaje:has-text("Pueblo X")'); await tab(A, 'mal'); ok('vuelve su maleta', await A.locator('#viajeDet .chk').count() > 20);
+// Pantalla angosta, sin desbordes
+for (const w of [390, 360]) { await A.setViewportSize({ width: w, height: 640 }); for (const t of ['res', 'plan', 'rsv', 'mal']) { await tab(A, t); const s = await A.evaluate(() => document.documentElement.scrollWidth); if (s > w) ok('desborde ' + w + t, false, s); } }
+ok('solo ciudad, coordenadas y fechas', pedidos.every(u => !/test\.co|PRUEBA|Regar/.test(u)), pedidos.length + ' consultas');
+const c = await mk('b@test.co', 'iPad Mini'); await c.goto(U + '#viajes'); await W(c); await c.click('#viajeLista .viaje:has-text("Oaxaca")'); await tab(c, 'plan'); await foto(c, 13);
+for (const s of ['mercado', 'casa', 'notas']) { await A.goto(U + '#' + s); await W(A, 200); ok('sección ' + s, await A.isVisible('#v-' + s) && !await A.isVisible('#vBar')); }
+console.log('errores', [...new Set(errs)]); await b.close();

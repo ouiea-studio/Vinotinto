@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="viajes.css">
 </head>
 <body>
 <div id="login" hidden>
@@ -74,28 +75,8 @@
   </section>
 
   <section id="v-viajes" hidden>
-    <div id="viajeLista">
-      <h2 class="press">Viajes</h2>
-      <form class="line" id="fViaje">
-        <input type="text" id="vNombre" placeholder="Nuevo viaje, por ejemplo México" required>
-        <input type="date" id="vFecha" aria-label="Fecha de salida">
-        <select id="vClima" aria-label="Clima" required><option value="">¿Qué clima?</option><option value="frio">Frío</option><option value="intermedio">Intermedio</option><option value="caliente">Caliente</option></select>
-        <button class="go">Crear</button>
-      </form>
-      <div class="trips" id="trips"></div>
-    </div>
-    <div id="viajeDet" hidden>
-      <button class="ghost" id="volver">← Todos los viajes</button>
-      <h2 id="vTitulo" class="press"></h2>
-      <p class="note" id="vSub"></p>
-      <form class="line" id="fItem">
-        <input type="text" id="iNombre" placeholder="Agregar a la maleta" required>
-        <select id="iCat" aria-label="Categoría"><option>Ropa</option><option>Documentos</option><option>Aseo</option><option selected>Extras</option></select>
-        <button class="go">Agregar</button>
-      </form>
-      <div class="bar"><button class="ghost" id="basica">Completar lista según clima</button><button class="ghost danger" id="borrarViaje">Borrar viaje</button></div>
-      <ul id="items" class="table"></ul>
-    </div>
+    <div id="viajeLista" class="vj"></div>
+    <div id="viajeDet" class="vj" hidden></div>
   </section>
 
   <section id="v-casa" hidden>
@@ -149,6 +130,9 @@
   <label>Repetir<select id="eRep" aria-label="Repetir"><option value="">No se repite</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="anio">Cada año</option></select></label>
   <div class="acts"><button class="go" value="ok">Guardar</button><button class="ghost" value="cancel" formnovalidate>Cancelar</button><button class="ghost danger" value="del" formnovalidate>Eliminar</button></div>
 </form></dialog>
+
+<div class="vj" id="vBar" role="navigation" aria-label="Secciones del viaje" hidden></div>
+<dialog class="vj" id="vHoja" aria-labelledby="vhT"></dialog>
 
 <div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo">Deshacer</button></div>
 
