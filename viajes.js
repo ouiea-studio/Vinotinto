@@ -267,6 +267,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
 
   return {
     pinta: () => pinta(), cabecera,
+    abre(id) { if (!S.viajes.has(id)) return; U.v = id; U.tab = 'res'; U.dia = ''; U.q = 'Todo'; pinta(true); },
     atras() { if (!V()) return false; U.v = null; pinta(true); return true; },
     cierra() { U.v = null; if (hoja.open) hoja.close(); },
   };

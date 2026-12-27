@@ -126,12 +126,17 @@ $('dlgC').addEventListener('close',async()=>{const r=$('dlgC').returnValue;$('dl
 /* ---------- Calendario ---------- */
 const proxF=o=>{const r=repOf(o);let f=o.f;if(!r||!f)return f;let i=0;const h=hoy();if(r==='anio'&&f<h){const[y,m,d]=f.split('-');f=new Date().getFullYear()+'-'+m+'-'+d}while(f<h&&i++<800)f=sigF(f,r);return f};
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+// Los viajes salen aquí directamente de la sección Viajes: no se copian, así nunca se desactualizan.
+const deViajes=()=>[...S.viajes.values()].filter(v=>v.f).map(v=>({id:'viaje-'+v.id,vj:v.id,n:'Viaje: '+v.n,f:v.f,fin:v.fin&&v.fin>v.f?v.fin:v.f}));
+const todasF=()=>[...[...S.fechas.values()].filter(o=>o.f),...deViajes()];
+const hastaF=o=>o.vj?o.fin:proxF(o);
+const corF=f=>{const[,m,d]=f.split('-').map(Number);return d+' '+MES[m-1]};
 function filaF(o,pas){const f=pas?o.f:proxF(o);const[y,m,d]=f.split('-').map(Number);const dias=Math.round((new Date(y,m-1,d)-new Date(hoy()+'T00:00'))/864e5);
-  const cuando=pas?'':dias===0?'Hoy':dias===1?'Mañana':dias<=30?'En '+dias+' días':'';
-  const sub=[o.h||'',o.q&&o.q!=='Ambos'?o.q:'Los dos',REPN[repOf(o)]||''].filter(Boolean).join(' · ');
-  return `<li class="row fecha" data-id="${esc(o.id)}"><span class="dia"><b>${d}</b><small>${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}</small></span><span class="t"><b>${esc(o.n)}${cuando?`<span class="tag${dias<=1?' v':''}">${cuando}</span>`:''}</b><span>${esc(sub)}</span></span><button class="x" data-a="del" aria-label="Borrar ${esc(o.n)}">×</button></li>`}
-function proximas(){return [...S.fechas.values()].filter(o=>o.f&&proxF(o)>=hoy()).sort((a,b)=>proxF(a).localeCompare(proxF(b)))}
-function pintaNotas(){queueMicrotask(resumen);const up=proximas();const pas=[...S.fechas.values()].filter(o=>o.f&&proxF(o)<hoy()).sort((a,b)=>b.f.localeCompare(a.f));
+  const cuando=pas?'':dias<0?'En curso':dias===0?'Hoy':dias===1?'Mañana':dias<=30?'En '+dias+' días':'';
+  const sub=o.vj?(o.fin>o.f?corF(o.f)+' al '+corF(o.fin):'Ver el viaje'):[o.h||'',o.q&&o.q!=='Ambos'?o.q:'Los dos',REPN[repOf(o)]||''].filter(Boolean).join(' · '),T=o.vj?'button':'span';
+  return `<li class="row fecha" data-id="${esc(o.id)}"><span class="dia"><b>${d}</b><small>${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}</small></span><${T} class="t"${o.vj?' data-a="viaje"':''}><b>${esc(o.n)}${cuando?`<span class="tag${dias<=1?' v':''}">${cuando}</span>`:''}</b><span>${esc(sub)}</span></${T}>${o.vj?'<button class="x" data-a="viaje" aria-label="Abrir '+esc(o.n)+'">›</button>':`<button class="x" data-a="del" aria-label="Borrar ${esc(o.n)}">×</button>`}</li>`}
+function proximas(){return todasF().filter(o=>hastaF(o)>=hoy()).sort((a,b)=>proxF(a).localeCompare(proxF(b)))}
+function pintaNotas(){queueMicrotask(resumen);const up=proximas();const pas=todasF().filter(o=>hastaF(o)<hoy()).sort((a,b)=>b.f.localeCompare(a.f));
   $('nCuenta').textContent=up.length?up.length+(up.length===1?' fecha':' fechas'):'';
   $('hNot').textContent=up.length?(()=>{const[y,m,d]=proxF(up[0]).split('-').map(Number);return 'Próxima: '+d+' '+MES[m-1]})():'Sin fechas';
   $('fechas').innerHTML=up.map(o=>filaF(o,false)).join('')||(llego?'<li class="empty">Sin fechas. Agrega cumpleaños, aniversarios o citas.</li>':'');
@@ -141,7 +146,7 @@ $('fFecha').onsubmit=async e=>{e.preventDefault();const n=$('fNombre').value.tri
 const icsTxt=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
 function vevent(o){const f=o.f.replace(/-/g,'');const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');const L=['BEGIN:VEVENT','UID:'+o.id+'@vinotinto','DTSTAMP:'+st,'SUMMARY:'+icsTxt(o.n)];
   if(o.h){const[hh,mm]=o.h.split(':').map(Number);const e=new Date(2000,0,1,hh+1,mm);L.push('DTSTART;TZID=America/Bogota:'+f+'T'+o.h.replace(':','')+'00','DTEND;TZID=America/Bogota:'+f+'T'+String(e.getHours()).padStart(2,'0')+String(e.getMinutes()).padStart(2,'0')+'00')}
-  else{const[y,m,d]=o.f.split('-').map(Number);const n=new Date(y,m-1,d+1);L.push('DTSTART;VALUE=DATE:'+f,'DTEND;VALUE=DATE:'+n.getFullYear()+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0'))}
+  else{const[y,m,d]=(o.fin||o.f).split('-').map(Number);const n=new Date(y,m-1,d+1);L.push('DTSTART;VALUE=DATE:'+f,'DTEND;VALUE=DATE:'+n.getFullYear()+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0'))}
   const rr={semana:'WEEKLY',mes:'MONTHLY',anio:'YEARLY'}[repOf(o)];if(rr)L.push('RRULE:FREQ='+rr);
   L.push('DESCRIPTION:'+icsTxt('Vinotinto · '+(o.q&&o.q!=='Ambos'?o.q:'Los dos')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsTxt(o.n),'TRIGGER:'+(o.h?'-PT1H':'-PT15H'),'END:VALARM','END:VEVENT');return L}
 function ics(list){const tz=['BEGIN:VTIMEZONE','TZID:America/Bogota','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:-0500','TZOFFSETTO:-0500','TZNAME:-05','END:STANDARD','END:VTIMEZONE'];
@@ -152,7 +157,9 @@ async function bajaIcs(list,name){if(!list.length){estado('No hay fechas próxim
   const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'fecha';
 $('icsTodo').onclick=()=>bajaIcs(proximas(),'vinotinto-fechas.ics');
-async function accionF(e){const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id;const o=S.fechas.get(id);if(!o)return;
+async function accionF(e){const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id;
+  if(b.dataset.a==='viaje'){abre('viajes');vj.abre(id.slice(6));return}
+  const o=S.fechas.get(id);if(!o)return;
   if(b.dataset.a==='ics')return bajaIcs([o],slug(o.n)+'.ics');
   if(b.dataset.a==='del'){const prev={...o};delete prev.id;if(await borrar('fechas',id))toast(o.n+' borrada',()=>guardar('fechas',id,prev))}}
 $('fechas').onclick=accionF;$('pasadas').onclick=accionF;

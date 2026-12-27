@@ -66,8 +66,15 @@ ok('clima a mano', (await tx(A, '.meta')).includes('Clima frío'), await tx(A, '
 // En viaje, con pronóstico
 await A.click('.meta button'); await A.locator('#vf-lug').fill('cartagena'); await A.waitForSelector('#vSug button', { timeout: 9000 }); await A.tap('#vSug button >> nth=0'); await A.waitForFunction(() => /Pronóstico/.test(document.getElementById('vTmp').textContent), null, { timeout: 9000 }); await A.click('#vF .n'); await W(A, 1500);
 ok('pronóstico', (await tx(A, '.meta')).includes('pronóstico'), await tx(A, '.meta')); await tab(A, 'res'); ok('modo en viaje', /Hoy/.test(await tx(A, '#viajeDet')) && !/Antes de salir/.test(await tx(A, '#viajeDet'))); await foto(A, 12);
+// Los viajes aparecen solos en el Calendario
+const cal = async p => { await p.goto(U + '#notas'); await W(p, 300); return (await tx(p, '#fechas')).replace(/\s+/g, ' '); };
+const c0 = await cal(B); ok('calendario: el viaje viejo y los nuevos', /Viaje: Mexico/.test(c0) && /Viaje: Oaxaca/.test(c0) && /Viaje: Pueblo XEn curso/.test(c0), c0); await foto(B, 14);
+ok('sala: próxima', /Viaje/.test(await tx(B, '#res')), (await tx(B, '#res')).replace(/\s+/g, ' '));
+await B.click('#fechas li:has-text("Oaxaca") .t'); await W(B, 300); ok('tocar abre el viaje', (await tx(B, '#secT')).startsWith('Oaxaca'));
+await B.click('.meta button'); await B.fill('#vf-f', D(61)); await B.click('#vF .n'); await W(B, 2500); const c1 = await cal(B); ok('cambia la fecha', c1 !== c0 && /En 5 días|al/.test(c1), c1);
+{ const d = B.waitForEvent('download'); await B.evaluate(() => { navigator.canShare = undefined; }); await B.click('#icsTodo'); const t = fs.readFileSync(await (await d).path(), 'utf8'), x = t.split('BEGIN:VEVENT').find(v => v.includes('Oaxaca')) || ''; ok('ics con rango', x.includes('DTSTART;VALUE=DATE:' + D(61).replace(/-/g, '')) && x.includes('DTEND;VALUE=DATE:' + D(66).replace(/-/g, ''))); }
 // Eliminar y borrar viaje
-await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel'); await A.waitForSelector('#tUndo', { state: 'visible' }); ok('borrar viaje', !(await tx(A, '#viajeLista')).includes('Pueblo X')); await A.click('#tUndo'); await W(A, 1500); ok('deshacer borrado', (await tx(A, '#viajeLista')).includes('Pueblo X'));
+await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel'); await A.waitForSelector('#tUndo', { state: 'visible' }); ok('borrar viaje', !(await tx(A, '#viajeLista')).includes('Pueblo X')); await W(B, 1500); ok('borrar lo quita del calendario', !(await tx(B, '#fechas')).includes('Pueblo X')); await A.click('#tUndo'); await W(A, 1500); ok('deshacer borrado', (await tx(A, '#viajeLista')).includes('Pueblo X'));
 await A.click('#viajeLista .viaje:has-text("Pueblo X")'); await tab(A, 'mal'); ok('vuelve su maleta', await A.locator('#viajeDet .chk').count() > 20);
 // Pantalla angosta, sin desbordes
 for (const w of [390, 360]) { await A.setViewportSize({ width: w, height: 640 }); for (const t of ['res', 'plan', 'rsv', 'mal']) { await tab(A, t); const s = await A.evaluate(() => document.documentElement.scrollWidth); if (s > w) ok('desborde ' + w + t, false, s); } }
