@@ -10,4 +10,4 @@ export const firebaseConfig = {
 };
 
 // Dirección del código que lleva las fechas a Google Calendar (google/Codigo.gs). Vacía = apagado.
-export const googleCalendar = '';
+export const googleCalendar = 'https://script.google.com/macros/s/AKfycbyvwJpkXwMBCvzsB9EcwAGEi_4XZ2UmlgfugKa84K3JzbYty4IsGMorUJkU6M3T2LKN/exec';
