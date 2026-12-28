@@ -88,8 +88,11 @@ def nevera():
     # solo la luz: una rendija plana y su reflejo sobre el mueble, sin mostrar lo de adentro
     return (f'<clipPath id="cnv"><path d="{vis}"/></clipPath><linearGradient id="gnv" gradientUnits="userSpaceOnUse" x1="796" y1="0" x2="810" y2="0"><stop stop-color="#a5a4a3"/><stop offset="1" stop-color="#a5a4a3" stop-opacity="0"/></linearGradient>',
       f'<g id="nevera" hidden><path id="nvLuz" fill="#ffe3a0"/><g clip-path="url(#cnv)"><path d="M775 411.4H788V530H775Z" fill="#ffeec2"/><path d="M775 411.4H776.6V530H775Z" fill="#f3c877"/><path d="M775 411H800" stroke="{NEGRO}" stroke-width=".9"/><path id="nvCanto" fill="#6f6d6c" stroke="{NEGRO}" stroke-width=".9"/><path id="nvPuerta" fill="url(#gnv)"/><path id="nvBorde" fill="none" stroke="{NEGRO}" stroke-width="1.5"/>'
-      f'<g id="nvManija"><rect x="782.4" y="418.9" width="4.9" height="30.4" rx="2.4" fill="#8f8d8c" stroke="{NEGRO}" stroke-width="1.1"/><path d="M784 422V436" stroke="#3c3a39" stroke-width="1.8"/></g></g>'
+      f'<g id="nvManija"><image href="img/manija.webp" x="780" y="417" width="10" height="35"/></g></g>'
       f'<path d="M774.4 409V519" stroke="{NEGRO}" stroke-width="1.5"/></g>')
+
+# Manija de la nevera, recortada del dibujo para que no cambie al empezar a moverse
+MANIJA=[(781.6,421),(782.2,419.2),(784.5,418),(787,419.2),(788,422),(788,446),(787,449),(785,450.6),(783,449),(782.8,440),(781.6,437)]
 
 COPAS=[(421.7,511,523.4,10.6),(433.4,511,523.4,10.6),(444,508.7,522.7,10.6),(452.4,553.3,563.6,8.6),(463.8,554,564.2,9.4),(475.1,549.4,560.8,9.4)]
 def copas():

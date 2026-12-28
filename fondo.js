@@ -60,7 +60,7 @@ function pintaNevera(p){
   $('nvManija').setAttribute('transform',`translate(${f(5*p)} ${f(-.4*p)})`);
   $('nvLuz').setAttribute('d',`M773.6 440L${f(773.6-15*p)} ${f(440+22*p)}V${f(518.6-4.5*p)}L773.6 518.6Z`);$('nvLuz').setAttribute('opacity',f(.2*p));
 }
-(async()=>{await espera(5000);for(;;){if(!quieta()){meta=1;await espera(azar(3200,4500));meta=0}await espera(azar(18000,32000))}})();
+(async()=>{await espera(8000);for(;;){if(!quieta()){meta=1;await espera(azar(3200,4500));meta=0}await espera(azar(18000,32000))}})();
 
 /* ---------- Cuadros: se tuercen y alguien los va enderezando, uno a uno ---------- */
 const mezcla=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
@@ -92,6 +92,8 @@ function pintaTaza(dt){
   const q=Math.tanh(2.6*Math.cos(giro+.6)),x=4.5*q,w=9.2*q;   // el asa casi siempre de perfil, para que se lea como taza
   asas.forEach(a=>a.setAttribute('d',`M${f(x)} -7.9C${f(w)} -8.6 ${f(w)} -3 ${f(x*.8)} -3`));
 }
+
+pintaTaza(0);
 
 /* ---------- Libro rojo: se abre, pasa dos hojas y se cierra ----------
    Bisagra = lomo (de N a M). Cada tapa u hoja gira de 0 (cerrada) a ~165 grados. */

@@ -423,3 +423,8 @@ li.cath:first-child{padding-top:6px}
   .cuelga .pin{animation:flota calc(var(--t)*1.37) ease-in-out calc(var(--r)*1.9) infinite alternate}
 }
 @keyframes flota{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+
+/* ---------- Arranque sin saltos ---------- */
+.fondo [hidden]{display:none}   /* dentro de un SVG, hidden no oculta por sí solo */
+.sala{opacity:0}
+.sala.lista{opacity:1;transition:opacity .35s}
