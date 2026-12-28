@@ -83,6 +83,12 @@ await A.click('#fechas .row:has-text("Cita") [data-a=del]'); await A.goto('http:
 ok('borrar el viaje lo quita de Google', await hasta(() => !uno('Viaje: Villa de Leyva').length && !Object.keys(props).includes('f:cita')), estado());
 await A.click('#tUndo'); ok('deshacer lo devuelve', await hasta(() => uno('Viaje: Villa de Leyva').length === 1), estado());
 
+// Viaje viejo sin regreso: al ponérselo, el evento se alarga. Y una fecha borrada en la app sale de Google.
+await A.click('#aSala').catch(() => {}); if (!await A.isVisible('#viajeLista')) await A.goto('http://127.0.0.1:5005/#viajes');
+await A.click('#viajeLista .viaje:has-text("Mexico")'); await A.click('.meta button'); await A.fill('#vf-fin', D(11)); await A.click('#vF .n');
+ok('al poner el regreso, el evento cubre todo el viaje', await hasta(() => uno('Viaje: Mexico').length === 1 && dia(uno('Viaje: Mexico')[0].ini) === D(4) && dia(uno('Viaje: Mexico')[0].fin) === D(12)), estado());
+await A.goto('http://127.0.0.1:5005/#notas'); for (const x of ['Concierto', 'Cumple']) { await A.click(`#fechas .row:has-text("${x}") [data-a=del]`); ok('borrar ' + x + ' lo quita de Google', await hasta(() => !uno(x).length), estado()); }
+
 const n = evs.size, mal = t => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ t }) } })).ok;
 ok('otra cuenta no puede', !mal(await signUp(['signInWithPassword', 'c@test.co'])) && evs.size === n); ok('sin permiso no puede', !mal('') && !mal('x.y.z') && evs.size === n);
 ok('sin errores en la app', !errs.length, errs.join());
