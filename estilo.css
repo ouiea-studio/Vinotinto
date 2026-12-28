@@ -418,3 +418,8 @@ li.cath:first-child{padding-top:6px}
   .cocina .vapor{animation:vapor 1.8s ease-in-out infinite}
 }
 @keyframes vapor{0%{transform:translateY(2px);opacity:0}45%{opacity:.9}100%{transform:translateY(-3px);opacity:0}}
+/* Las etiquetas también suben y bajan, a un ritmo que no coincide con el balanceo */
+@media(prefers-reduced-motion:no-preference){
+  .cuelga .pin{animation:flota calc(var(--t)*1.37) ease-in-out calc(var(--r)*1.9) infinite alternate}
+}
+@keyframes flota{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
