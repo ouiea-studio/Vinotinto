@@ -397,3 +397,14 @@ li.cath:first-child{padding-top:6px}
 .on .baja{transform:rotate(var(--g));transition-duration:.07s}
 @media(prefers-reduced-motion:no-preference){.gira{animation:gira 3.6s linear infinite}}
 @keyframes gira{to{transform:rotate(360deg)}}
+.planta{transform-origin:585.6px 601px}
+.barre{transform:translateX(-14px)}
+.chispa{transform:scale(0)}
+@media(prefers-reduced-motion:no-preference){
+  .planta{animation:brisa 4.6s ease-in-out infinite}
+  .brilla .barre{animation:barre .9s ease-in-out}
+  .brilla .chispa{animation:chispa .8s ease-in-out .5s}
+}
+@keyframes brisa{0%,100%{transform:rotate(-1.4deg) skewX(.8deg)}30%{transform:rotate(1.8deg) skewX(-1.6deg)}55%{transform:rotate(.2deg) skewX(.4deg)}75%{transform:rotate(2.4deg) skewX(-1deg)}}
+@keyframes barre{to{transform:translateX(12px)}}
+@keyframes chispa{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1) rotate(30deg)}}
