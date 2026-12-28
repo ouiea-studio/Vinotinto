@@ -222,7 +222,7 @@ textarea{width:100%;border:2px solid var(--line);border-radius:3px;background:va
 .empty.w{grid-column:1/-1}
 
 /* v9: full-screen home */
-#home{position:relative;max-width:none;margin:0;padding:0;height:100svh;min-height:0;display:block;overflow:hidden;background:var(--mus)}
+#home{position:relative;max-width:none;margin:0;padding:0;height:100svh;min-height:0;display:block;overflow:hidden;background:#f9d8d0}
 .pan{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .pan::-webkit-scrollbar{display:none}
 #room{display:block;height:100svh;width:max(100vw,133.34svh);border:0}
@@ -364,7 +364,7 @@ li.cath:first-child{padding-top:6px}
 :root,html,body{color-scheme:light!important}
 
 /* Acceso y app instalada en el iPhone */
-#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:#e8a42e url(img/menu.jpg) center/cover}
+#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:#f9d8d0 url(img/menu.jpg) center/cover}
 #login[hidden]{display:none}
 #login form{width:min(100%,320px);display:grid;gap:12px;background:#fffaf0;color:#1a1714;border:2.5px solid #1a1714;border-radius:5px;padding:20px;box-shadow:6px 6px 0 #1a1714}
 #login h1{font-size:34px}#login h1 em{color:#f2553f;font-style:normal}
