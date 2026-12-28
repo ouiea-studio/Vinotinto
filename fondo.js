@@ -62,6 +62,60 @@ function pintaNevera(p){
 }
 (async()=>{await espera(5000);for(;;){if(!quieta()){meta=1;await espera(azar(3200,4500));meta=0}await espera(azar(12000,22000))}})();
 
+/* ---------- Cuadros: se tuercen y alguien los va enderezando, uno a uno ---------- */
+const mezcla=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+(async()=>{const cs=[...document.querySelectorAll('.cuadro')],signo=()=>Math.random()<.5?-1:1;
+  // los grandes solo giran hacia donde no chocan con sus vecinos
+  const grados=()=>[azar(1.4,2.3),signo()*azar(2.6,3.8),signo()*azar(2.6,3.8),-azar(1.8,2.8)];
+  const pausa=async(a,b)=>{do await espera(azar(a,b));while(quieta())};
+  for(;;){
+    await pausa(3500,7000);const g=grados();
+    for(const i of mezcla([0,1,2,3])){cs[i].classList.add('torcido');cs[i].style.transform=`rotate(${f(g[i])}deg)`;await pausa(500,2200)}
+    await pausa(2000,4000);
+    for(const i of mezcla([0,1,2,3])){cs[i].classList.remove('torcido');cs[i].style.transform='';await pausa(1500,4000)}
+  }})();
+
+/* ---------- Luces del techo ---------- */
+document.querySelectorAll('.foco').forEach(async(l,i)=>{
+  await espera(1500+i*1700);
+  for(let on=false;;){
+    if(!quieta()){on=!on;l.classList.add('vive');l.classList.toggle('prende',on)}
+    await espera(on?azar(6000,14000):azar(3000,9000));
+  }});
+
+/* ---------- Microondas: una taza da vueltas mientras se calienta ---------- */
+const mic=$('micro'),taza=$('taza'),asas=taza.querySelectorAll('.asa');let giro=0;
+(async()=>{await espera(3000);for(;;){if(!quieta()){mic.classList.add('cocina');await espera(azar(9000,14000));mic.classList.remove('cocina')}await espera(azar(7000,14000))}})();
+function pintaTaza(dt){
+  giro+=dt*1.15;const c=Math.cos(giro),s=Math.sin(giro);
+  taza.setAttribute('transform',`translate(${f(520.8+4*c)} ${f(374.4+.7*s)})`);
+  const x=4.1*Math.cos(giro+.6),w=x+3.6*Math.cos(giro+.6);
+  asas.forEach(a=>a.setAttribute('d',`M${f(x)} -7.4C${f(w)} -7.6 ${f(w)} -2.4 ${f(x*.93)} -2.4`));
+}
+
+/* ---------- Libro rojo: se abre, pasa dos hojas y se cierra ----------
+   Bisagra = lomo (de N a M). Cada tapa u hoja gira de 0 (cerrada) a ~165 grados. */
+const lib=$('libro'),hojas=$('hojas'),N=[622,641.8],M=[671.6,629.8],DN=[-19.7,-17.5],DM=[-21.6,-15.6],ALTO=32;
+const suave=p=>{p=Math.min(1,Math.max(0,p));return p*p*(3-2*p)};
+const TIEMPO={tapa:[0,1.5],h1:[1.3,2.5],h2:[2.9,4.1],total:11.2};   // s; la vuelta es el mismo camino al revés
+const plano=g=>{const c=Math.cos(g),s=Math.sin(g);return[N,M,[M[0]+DM[0]*c,M[1]+DM[1]*c-ALTO*s],[N[0]+DN[0]*c,N[1]+DN[1]*c-ALTO*s]]};
+const dentro=(q,u,v)=>{const x=(a,b,t)=>a+(b-a)*t;return[0,1].map(i=>x(x(q[0][i],q[1][i],u),x(q[3][i],q[2][i],u),v))};
+const tr=ps=>'M'+ps.map(p=>f(p[0])+' '+f(p[1])).join('L');
+const renglones=(q,de,a)=>{let d='';for(let u=de;u<a;u+=.075)d+=tr([dentro(q,u,.14),dentro(q,u,.86)]);return`<path d="${d}" stroke="#8b8380" stroke-width=".55" fill="none"/>`};
+const dibujo=q=>`<path d="${tr([dentro(q,.1,.18),dentro(q,.46,.18),dentro(q,.46,.82),dentro(q,.1,.82)])}Z" fill="#2f5fd6"/><path d="${tr([dentro(q,.1,.18),dentro(q,.3,.18),dentro(q,.18,.6)])}Z" fill="#e8a42e"/>`;
+const hoja=(q,color,extra='',g=.9)=>`<path d="${tr(q)}Z" fill="${color}" stroke="#0c0b0b" stroke-width="${g}" stroke-linejoin="round"/>`+extra;
+let pasa=-1;
+function pintaLibro(t){
+  lib.toggleAttribute('hidden',t<0);if(t<0)return;
+  const m=Math.min(t,TIEMPO.total-t),ang=k=>suave((m-TIEMPO[k][0])/(TIEMPO[k][1]-TIEMPO[k][0]));
+  const piezas=[['tapa',ang('tapa')*2.9],['h1',ang('h1')*2.8],['h2',ang('h2')*2.7]].map(([k,g])=>{const q=plano(g),e=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);return{k,g,q,vuelta:e>0}});
+  const pinta=({k,q,vuelta})=>k==='tapa'?hoja(q,vuelta?'#f7c9bd':'#f41431','',1.2):hoja(q,'#fdfcfa',k==='h1'?(vuelta?renglones(q,.1,.93):renglones(q,.1,.93)):(vuelta?dibujo(q)+renglones(q,.56,.93):renglones(q,.1,.93)));
+  const base=plano(0);
+  hojas.innerHTML=hoja(base,'#fdfcfa',dibujo(base)+renglones(base,.56,.93),1.9)
+    +piezas.filter(p=>!p.vuelta).reverse().map(pinta).join('')+piezas.filter(p=>p.vuelta).map(pinta).join('');
+}
+(async()=>{await espera(8000);for(;;){if(!quieta())pasa=0;await espera(TIEMPO.total*1000+azar(9000,17000))}})();
+
 /* ---------- Un solo reloj, a 30 cuadros por segundo ---------- */
 let antes=0,k=0;pintaTela(0,.25);
 function cuadro(t){
@@ -69,6 +123,8 @@ function cuadro(t){
   const dt=Math.min(.1,(t-antes)/1000);antes=t;
   const viento=.35+.65*Math.max(0,Math.sin(t/2300)*Math.sin(t/5100+1));   // brisa con ráfagas
   k+=dt*(1.8+1.4*viento);pintaTela(k,viento);
+  if(mic.classList.contains('cocina'))pintaTaza(dt);
+  if(pasa>=0){pasa+=dt;if(pasa>=TIEMPO.total)pasa=-1;pintaLibro(pasa)}
   if(abierta!==meta){abierta+=Math.sign(meta-abierta)*Math.min(Math.abs(meta-abierta),dt/1.1);pintaNevera(abierta*abierta*(3-2*abierta))}
 }
 requestAnimationFrame(cuadro);

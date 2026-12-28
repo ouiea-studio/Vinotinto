@@ -408,3 +408,13 @@ li.cath:first-child{padding-top:6px}
 @keyframes brisa{0%,100%{transform:rotate(-1.4deg) skewX(.8deg)}30%{transform:rotate(1.8deg) skewX(-1.6deg)}55%{transform:rotate(.2deg) skewX(.4deg)}75%{transform:rotate(2.4deg) skewX(-1deg)}}
 @keyframes barre{to{transform:translateX(12px)}}
 @keyframes chispa{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1) rotate(30deg)}}
+.cuadro{transition:transform 1.3s cubic-bezier(.45,0,.2,1.25)}
+.cuadro.torcido{transition:transform .9s cubic-bezier(.35,1.9,.5,1)}
+.foco .on,.foco .off{opacity:0;transition:opacity .45s}
+.foco.vive .off,.foco.prende .on{opacity:1}
+#micro{opacity:0;transition:opacity .25s}
+#micro.cocina{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .cocina .vapor{animation:vapor 1.8s ease-in-out infinite}
+}
+@keyframes vapor{0%{transform:translateY(2px);opacity:0}45%{opacity:.9}100%{transform:translateY(-3px);opacity:0}}

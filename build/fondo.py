@@ -110,10 +110,46 @@ def limpion():
     return ('<path d="M525 507.6L563.8 502.6L563 536.5L527.2 544.9Z" fill="#262424"/><g id="limpion"><path class="lt" fill="#fdfcfa"/><path class="lr" fill="#12cbe8"/>'
       f'<path class="lp" fill="none" stroke="{NEGRO}" stroke-width=".55" stroke-linecap="round"/><path class="lb" fill="none" stroke="{NEGRO}" stroke-width=".9" stroke-linejoin="round"/></g>')
 
+# Cuadros: contorno en px del recorte (6 px por unidad, origen 850,280)
+CUADROS=[[(x/6+850,y/6+280) for x,y in c] for c in (
+ [(53,146),(572,52),(587,62),(589,970),(578,975),(58,937),(50,800)],
+ [(627,140),(875,100),(892,100),(897,445),(885,452),(632,467),(626,300)],
+ [(631,535),(660,523),(885,513),(901,518),(898,860),(880,865),(635,860)],
+ [(925,188),(1170,148),(1415,120),(1430,138),(1429,772),(1415,778),(935,766)])]
+def caja(c):
+    xs,ys=[p[0] for p in c],[p[1] for p in c];return int(min(xs))-1,int(min(ys))-1,int(max(xs))+2,int(max(ys))+2
+def cuadros():
+    o=''
+    for i,c in enumerate(CUADROS):
+        x,y,X,Y=caja(c);px=(min(p[0] for p in c)+max(p[0] for p in c))/2
+        o+=(f'<path d="{P(c)}" fill="#f9ddd3" stroke="#f9ddd3" stroke-width="1"/>'
+            f'<image class="cuadro" style="transform-origin:{f(px)}px {f(y+6)}px" href="img/cuadro{i+1}.webp" x="{x}" y="{y}" width="{X-x}" height="{Y-y}"/>')
+    return o
+
+def micro():
+    v='M502 358.2L537.5 356.9L538.5 376.8L503.8 378.7Z'
+    return (f'<clipPath id="cmi"><path d="{v}"/></clipPath><radialGradient id="gmi" cx=".5" cy=".35" r=".75"><stop stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffcf52"/><stop offset="1" stop-color="#ef8f22"/></radialGradient>',
+     f'<g id="micro"><path d="{v}" fill="none" stroke="#ffcf52" stroke-width="7" stroke-opacity=".28" stroke-linejoin="round"/><g clip-path="url(#cmi)"><path d="{v}" fill="url(#gmi)"/>'
+     f'<ellipse cx="520.8" cy="374.6" rx="13" ry="2.2" fill="#fffaf0" stroke="{NEGRO}" stroke-width=".7"/>'
+     f'<g id="taza"><path class="asa" fill="none" stroke="{NEGRO}" stroke-width="2.3"/><path class="asa" fill="none" stroke="#2f5fd6" stroke-width="1"/><path d="M-4.6 -9.5H4.6L3.9 0Q0 1.3 -3.9 0Z" fill="#2f5fd6" stroke="{NEGRO}" stroke-width=".8" stroke-linejoin="round"/><ellipse cy="-9.5" rx="4.6" ry="1.1" fill="#6b3a1c" stroke="{NEGRO}" stroke-width=".7"/></g>'
+     '<g class="vapor" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"><path d="M519 363Q517.6 361.3 519 359.8T519 356.6"/><path d="M522.6 363Q521.2 361.3 522.6 359.8T522.6 356.6"/></g></g>'
+     f'<path d="{v}" fill="none" stroke="{NEGRO}" stroke-width=".9"/><path d="M546.2 371.1L550.6 370.7V373.2L546.2 373.6Z" fill="#7dff9b"/></g>')
+
+def libro():
+    return ('<g id="libro" hidden><path d="M602.3 624.3L622 641.8L620.9 643L602.7 627.6Z" fill="#fdfcfa"/><g id="hojas"></g></g>')
+
+FOCOS=[(482.9,270.2),(624.5,271.1),(744,272.2)]
+def focos():
+    d=('<radialGradient id="gfo"><stop stop-color="#ffdf6b" stop-opacity=".95"/><stop offset=".45" stop-color="#ffdf6b" stop-opacity=".45"/><stop offset="1" stop-color="#ffdf6b" stop-opacity="0"/></radialGradient>'
+       '<linearGradient id="gha" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></linearGradient>')
+    l='M-6.5 0C-4 -2 -2.5 -2.8 0 -2.8C2.5 -2.8 4 -2 6.5 0C4 2 2.5 2.7 0 2.7C-2.5 2.7 -4 2 -6.5 0Z'
+    o=''.join(f'<g class="foco" transform="translate({x} {y})"><path class="off" d="{l}" fill="#b9aeaa" stroke="{NEGRO}" stroke-width=".8"/><g class="on"><ellipse rx="42" ry="13" fill="url(#gfo)"/><path d="M-5 1H5L30 62H-30Z" fill="url(#gha)"/><path d="{l}" fill="#fffbe0" stroke="{NEGRO}" stroke-width=".8"/></g></g>' for x,y in FOCOS)
+    return d,o
+
 if __name__=='__main__':
     out=sys.argv[1]
     cab='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 864" '
     open(out+'/teclas.svg','w').write(cab+f'width="1152" height="864">{sinte.fijo()}{rhodes.fijo()}</svg>')
-    dr,r=rhodes.moviles(range(14));ds,s=sinte.moviles(range(1,14));dp,p=planta();dn,n=nevera();dc,c=copas()
-    open(out+'/vivo.svg','w').write('<svg class="fondo" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+dr+ds+dp+dn+dc+'</defs>'+disco()+s+r+limpion()+c+n+p+'</svg>')
+    dr,r=rhodes.moviles(range(14));ds,s=sinte.moviles(range(1,14));dp,p=planta();dn,n=nevera();dc,c=copas();dm,mi=micro();df,fo=focos()
+    open(out+'/vivo.svg','w').write('<svg class="fondo" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+dr+ds+dp+dn+dc+dm+df+'</defs>'+fo+cuadros()+mi+disco()+s+r+limpion()+c+n+p+libro()+'</svg>')
     print(' '.join(f'{x:.2f},{y:.2f}' for x,y in PLANTA))
