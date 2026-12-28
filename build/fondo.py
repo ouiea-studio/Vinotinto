@@ -1,64 +1,34 @@
 """Dibuja el fondo vivo de la sala. Coordenadas de la sala: 1152x864.
-Uso: python3 fondo.py <carpeta de salida>  -> teclas.svg (se pega en la ilustración) y vivo.svg (va en index.html)
+Uso: python3 fondo.py <carpeta de salida>  -> vivo.svg (va en index.html)
 """
 import sys
 NEGRO='#0c0b0b'
 f=lambda v:f'{v:.2f}'.rstrip('0').rstrip('.')
 P=lambda pts,z='Z':'M'+'L'.join(f'{f(x)} {f(y)}' for x,y in pts)+z
 
-def homografia(a,b,c,d):
-    """(u,v): a=(0,0) b=(0,1) c=(1,1) d=(1,0)"""
-    dx1,dy1=b[0]-c[0],b[1]-c[1];dx2,dy2=d[0]-c[0],d[1]-c[1]
-    sx,sy=a[0]-b[0]+c[0]-d[0],a[1]-b[1]+c[1]-d[1];q=dx1*dy2-dx2*dy1
-    g=(sx*dy2-dx2*sy)/q;h=(dx1*sy-sx*dy1)/q      # g para v, h para u
-    A,B=b[0]-a[0]+g*b[0],d[0]-a[0]+h*d[0];C,D=b[1]-a[1]+g*b[1],d[1]-a[1]+h*d[1]
-    def H(u,v):
-        w=g*v+h*u+1;return ((A*v+B*u+a[0])/w,(C*v+D*u+a[1])/w)
-    return H
-
 class Teclado:
-    # atras-cerca, frente-cerca, frente-lejos, atras-lejos; caras=(desfase cerca, desfase lejos); primera nota
-    def __init__(s,id,quad,caras,n,nota,trazo,alto):
-        s.id,s.H,s.n,s.caras,s.nota,s.trazo,s.alto=id,homografia(*quad),n,caras,nota,trazo,alto
-        s.y0,s.y1=quad[1][1],quad[2][1]
-    def k(s,u):  # tamaño relativo según la distancia
-        a,b=s.H(0,1),s.H(.02,1);c,d=s.H(u,1),s.H(u+.02 if u<.98 else u-.02,1)
-        return ((c[0]-d[0])**2+(c[1]-d[1])**2)**.5/((a[0]-b[0])**2+(a[1]-b[1])**2)**.5
-    def cara(s,u):
-        x,y=s.H(u,1);t=(y-s.y0)/(s.y1-s.y0);(ax,ay),(bx,by)=s.caras
-        return (x+ax+(bx-ax)*t,y+ay+(by-ay)*t)
-    def negra(s,i):  # negra entre la blanca i-1 y la i
-        return (s.nota+i)%7 not in (0,3)      # sin negra en si-do ni en mi-fa (do=0)
-    def fijo(s):
-        H,n=s.H,s.n
-        o=f'<path d="{P([H(0,0),H(0,1),s.cara(0),s.cara(1),H(1,1),H(1,0)])}" fill="#fcfafa" stroke="{NEGRO}" stroke-width="{s.trazo*1.2:.2f}" stroke-linejoin="round"/>'
-        o+=f'<path d="{P([H(0,1),s.cara(0),s.cara(1),H(1,1)])}" fill="#ebe5e2"/>'
-        for i in range(1,n):
-            u=i/n;o+=f'<path d="{P([H(u,0),H(u,1),s.cara(u)],"")}" fill="none" stroke="{NEGRO}" stroke-width="{max(.32,s.trazo*s.k(u)):.2f}" stroke-linejoin="round"/>'
-        o+=f'<path d="{P([H(0,1),H(1,1)],"")}" stroke="{NEGRO}" stroke-width="{s.trazo:.2f}"/>'
-        for i in range(n-1,0,-1):
-            if not s.negra(i):continue
-            u=i/n;h=.29/n;k=s.k(u);z=s.alto*k;up=lambda p:(p[0],p[1]-z)
-            a,b,c,d=H(u-h,0),H(u-h,.63),H(u+h,.63),H(u+h,0);b2,c2=H(u-h*.8,.6),H(u+h*.8,.6)
-            w=max(.25,s.trazo*.75*k)
-            o+=(f'<g stroke="{NEGRO}" stroke-width="{w:.2f}" stroke-linejoin="round"><path d="{P([up(a),up(b2),b,a])}" fill="#1f1d1d"/>'
-                f'<path d="{P([up(b2),up(c2),c,b])}" fill="#5a5654"/><path d="{P([up(a),up(b2),up(c2),up(d)])}" fill="#393736"/></g>')
-        return o
+    """Teclas blancas calcadas de la ilustración. lineas: dos puntos de cada separación, de cerca a lejos.
+    atras, frente y riel: rectas (cerca, lejos) del fondo, del filo y del borde de afuera del teclado."""
+    def __init__(s,id,atras,frente,riel,trazo,lineas):s.id,s.atras,s.frente,s.riel,s.trazo,s.lineas=id,atras,frente,riel,trazo,lineas
+    @staticmethod
+    def cruce(p,q):
+        (a,b),(c,d)=p;(e,g),(h,i)=q;m=(a-c)*(g-i)-(b-d)*(e-h);u=a*d-b*c;v=e*i-g*h
+        return ((u*(e-h)-(a-c)*v)/m,(u*(g-i)-(b-d)*v)/m)
     def moviles(s,cuales):
-        defs=o='';H=s.H
+        defs=o='';v=.7;media=[tuple(a[k]+(b[k]-a[k])*v for k in (0,1)) for a,b in zip(s.atras,s.frente)]
         for i in cuales:
-            u,w=i/s.n,(i+1)/s.n;v=.66;a,b,c,d=H(w,v),H(w,1),H(u,1),H(u,v);e,g=s.cara(w),s.cara(u)
-            t=max(.32,s.trazo*s.k(u));slot=P([a,b,e,g,c,d]);id=f'c{s.id}{i}'
-            baja=.33*(c[1]-b[1]);ang=baja/(b[0]-a[0])*57.3
+            (d,c,g),(a,b,e)=[[s.cruce(l,r) for r in (media,s.frente,s.riel)] for l in (s.lineas[i],s.lineas[i+1])]
+            slot=P([a,b,e,g,c,d]);id=f'c{s.id}{i}';ang=.34*(c[1]-b[1])/(b[0]-a[0])*57.3
             defs+=f'<clipPath id="{id}"><path d="{slot}"/></clipPath>'
-            o+=(f'<g class="tecla" data-t="{s.id}" clip-path="url(#{id})"><path d="{slot}" fill="#3a3634"/>'
-                f'<g class="baja" style="transform-origin:{f(a[0])}px {f(a[1])}px;--g:{ang:.1f}deg"><path d="{P([a,b,c,d])}" fill="#fcfafa"/><path d="{P([b,e,g,c])}" fill="#ebe5e2"/>'
-                f'<path d="{P([a,b,e],"")}M{f(b[0])} {f(b[1])}L{f(c[0])} {f(c[1])}" fill="none" stroke="{NEGRO}" stroke-width="{t:.2f}"/></g>'
-                f'<path d="{P([d,c,g],"")}" fill="none" stroke="{NEGRO}" stroke-width="{t:.2f}"/></g>')
+            o+=(f'<g class="tecla" data-t="{s.id}" clip-path="url(#{id})"><path d="{slot}" fill="#2b2930"/>'
+                f'<g class="baja" style="transform-origin:{f(a[0])}px {f(a[1])}px;--g:{ang:.1f}deg"><path d="{P([a,b,c,d])}" fill="#fcfcfa"/><path d="{P([b,e,g,c])}" fill="#d1d0d8"/>'
+                f'<path d="{P([a,b,e],"")}M{f(b[0])} {f(b[1])}L{f(c[0])} {f(c[1])}" fill="none" stroke="{NEGRO}" stroke-width="{s.trazo}"/></g>'
+                f'<path d="{P([d,c,g],"")}" fill="none" stroke="{NEGRO}" stroke-width="{s.trazo}"/></g>')
         return defs,o
 
-rhodes=Teclado('r',((292.3,677.8),(345.1,670.5),(378.2,572),(350,574.4)),((3.2,2.1),(1.2,.9)),29,2,.85,1.5)   # mi a mi
-sinte=Teclado('s',((264.6,580.3),(299.7,580.6),(332.2,540.9),(305.2,540.4)),((3.9,1.7),(1.3,1.5)),22,0,.6,.9)   # do
+# Los dos teclados empiezan en do
+rhodes=Teclado('r',((292.4,677.9),(349.5,574.2)),((345.75,671),(377.8,573.75)),((348.25,672.9),(379.4,573.7)),.5,[((334.72, 672.32), (341.7, 671.34)), ((336.63, 668.26), (343.32, 667.72)), ((338.74, 662.65), (345.24, 662.16)), ((340.72, 657.4), (347.05, 656.92)), ((342.62, 652.33), (348.79, 651.89)), ((344.43, 647.52), (350.46, 647.08)), ((346.16, 642.93), (352.06, 642.44)), ((347.83, 638.48), (353.57, 638.08)), ((349.42, 634.24), (355.04, 633.85)), ((350.97, 630.13), (356.43, 629.82)), ((352.43, 626.25), (357.79, 625.9)), ((353.84, 622.5), (359.05, 622.23)), ((355.16, 618.98), (360.29, 618.67)), ((356.49, 615.45), (361.49, 615.19)), ((357.73, 612.14), (362.62, 611.92)), ((358.95, 608.92), (363.74, 608.69)), ((360.12, 605.79), (364.82, 605.57))])
+sinte=Teclado('s',((261.4,582.4),(306.7,540)),((300.8,582.4),(334.4,541.1)),((303.3,582.4),(336.7,541.1)),.32,[((292.67, 582.15), (297.8, 582.15)), ((295.01, 579.98), (300.05, 579.98)), ((297.11, 577.55), (302.07, 577.56)), ((299.14, 575.22), (303.94, 575.3)), ((301.08, 572.97), (305.85, 573.01)), ((303.0, 570.76), (307.69, 570.81)), ((304.83, 568.64), (309.45, 568.69)), ((306.67, 566.51), (311.21, 566.57)), ((308.42, 564.5), (312.9, 564.54)), ((310.14, 562.51), (314.51, 562.6)), ((311.82, 560.57), (316.16, 560.61)), ((313.46, 558.67), (317.7, 558.76)), ((315.02, 556.86), (319.21, 556.95)), ((316.59, 555.05), (320.75, 555.1)), ((318.15, 553.25), (322.22, 553.33)), ((319.61, 551.57), (323.61, 551.66))])
 
 def disco():
     return ('<g transform="translate(344.83 519.47) scale(33 9.7)"><circle r="1" fill="#2d2d2c"/>'
@@ -162,8 +132,6 @@ def parlantes():
 
 if __name__=='__main__':
     out=sys.argv[1]
-    cab='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 864" '
-    open(out+'/teclas.svg','w').write(cab+f'width="1152" height="864">{sinte.fijo()}{rhodes.fijo()}</svg>')
-    dr,r=rhodes.moviles(range(14));ds,s=sinte.moviles(range(1,14));dp,p=planta();dn,n=nevera();dc,c=copas();dm,mi=micro();df,fo=focos()
+    dr,r=rhodes.moviles(range(16));ds,s=sinte.moviles(range(1,14));dp,p=planta();dn,n=nevera();dc,c=copas();dm,mi=micro();df,fo=focos()
     open(out+'/vivo.svg','w').write('<svg class="fondo" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+dr+ds+dp+dn+dc+dm+df+'</defs>'+fo+cuadros()+mi+parlantes()+disco()+s+r+limpion()+c+n+p+libro()+'</svg>')
     print(' '.join(f'{x:.2f},{y:.2f}' for x,y in PLANTA))

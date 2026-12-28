@@ -5,11 +5,11 @@ const espera=ms=>new Promise(r=>setTimeout(r,ms)),azar=(a,b)=>a+Math.random()*(b
 const f=v=>v.toFixed(2);
 
 /* ---------- Teclados ----------
-   Cada paso: [teclas blancas, duración en ms]. Piano: 0=mi 1=fa 2=sol 3=la 4=si 5=do… Sintetizador: 0=re 1=mi 2=fa 3=sol 4=la 5=si 6=do… */
+   Cada paso: [teclas blancas, duración en ms]. Piano: 0=do 1=re 2=mi 3=fa 4=sol 5=la 6=si 7=do… Sintetizador: 0=re 1=mi 2=fa 3=sol 4=la 5=si 6=do… */
 const PIANO=[
-  [[[6,8,10,12],1300],[[],140],[[2,6,8,11],1300],[[],140],[[5,7,9,11],2000]],   // re m7, sol, do maj7
-  [[[3,7,9],700],[[10],300],[[9],300],[[],120],[[1,5,7,8],1500]],                // la m, melodía, fa maj7
-  [[[0,4,6],420],[[],160],[[0,4,6],240],[[],200],[[3,7,9],1100]],
+  [[[8,10,12,14],1300],[[],140],[[4,8,10,13],1300],[[],140],[[7,9,11,13],2000]],   // re m7, sol, do maj7
+  [[[5,9,11],700],[[12],300],[[11],300],[[],120],[[3,7,9,10],1500]],                // la m, melodía, fa maj7
+  [[[2,6,8],420],[[],160],[[2,6,8],240],[[],200],[[5,9,11],1100]],
 ];
 const SINTE=[
   [[[1],170],[[3],170],[[5],170],[[8],170],[[5],170],[[3],170],[[1],420]],
