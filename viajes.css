@@ -95,3 +95,18 @@ body[data-viaje] .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 #vSug button{width:100%;min-height:46px;padding:0 10px;border:2px solid var(--tinta);border-top:0;background:#fff;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vTmp{font-weight:600;font-size:14px}#vTmp:empty{display:none}
 #vHoja .fuente{font-size:13px;color:var(--gris)}
+/* Google Maps, transporte y vuelos */
+.vj .pin{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--blue);margin-right:-8px}
+.vj a.cop{display:inline-flex;align-items:center;text-decoration:none}
+.vj .fila .pin+.cop{margin-left:0}
+.vj .bt svg.i{margin-right:8px}.vj .bt span{overflow:hidden;text-overflow:ellipsis}
+.vj .aviso{margin-top:12px;background:var(--mus);display:grid;gap:10px;justify-items:start;padding:16px 18px;font-size:14px}
+.vj .aviso .cop{background:var(--crema);height:40px}
+#vHoja h2 span:focus{outline:none}
+#vHoja .maps{display:grid;gap:10px;justify-items:start}#vHoja .maps label{width:100%}
+#vHoja .tipos.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+#vHoja legend{font-size:13px;font-weight:600;padding:0;margin-bottom:4px}
+#vVuelos{display:grid;gap:12px}
+#vHoja .vuelta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border-top:1.5px solid #1a171433;padding-top:10px}
+#vHoja .vuelta b,#vHoja .vuelta .todo{grid-column:1/-1}
+#vOtro{justify-self:start}

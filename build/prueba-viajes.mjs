@@ -15,7 +15,11 @@ const mk = async (e, dev = 'iPhone 13') => {
   await p.route(/open-meteo\.com/, r => {
     const u = r.request().url(); pedidos.push(u); if (sinServicio) return r.abort();
     if (u.includes('/v1/forecast')) { const q = new URL(u).searchParams, t = []; for (let i = -1; i < 20; i++) if (D(i) >= q.get('start_date') && D(i) <= q.get('end_date')) t.push(D(i)); return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { daily: { time: t, temperature_2m_max: t.map(() => 30.4), temperature_2m_min: t.map(() => 20.6), precipitation_probability_max: t.map(() => 80) } } }); }
-    try { r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: execFileSync('curl', ['-sS', '-m', '20', u]) }); } catch { r.abort(); }
+    try {
+      let j = JSON.parse(execFileSync('curl', ['-sS', '-m', '20', u]));
+      // Si el servicio real negó la consulta por límite diario, se simula el clima habitual.
+      if (j.error && u.includes('archive')) { console.log('     (clima habitual simulado: ' + j.reason + ')'); const q = new URL(u).searchParams; j = { daily: { time: [q.get('start_date')], temperature_2m_max: [30], temperature_2m_min: [11] } }; }
+      r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: j }); } catch { r.abort(); }
   });
   await p.goto(U); await p.waitForSelector('#login:not([hidden])'); await p.fill('#lCorreo', e); await p.fill('#lClave', 'prueba123'); await p.click('#lOk'); await p.waitForSelector('#login[hidden]', { state: 'attached' }); return p;
 };
@@ -66,6 +70,22 @@ ok('clima a mano', (await tx(A, '.meta')).includes('Clima frío'), await tx(A, '
 // En viaje, con pronóstico
 await A.click('.meta button'); await A.locator('#vf-lug').fill('cartagena'); await A.waitForSelector('#vSug button', { timeout: 9000 }); await A.tap('#vSug button >> nth=0'); await A.waitForFunction(() => /Pronóstico/.test(document.getElementById('vTmp').textContent), null, { timeout: 9000 }); await A.click('#vF .n'); await W(A, 1500);
 ok('pronóstico', (await tx(A, '.meta')).includes('pronóstico'), await tx(A, '.meta')); await tab(A, 'res'); ok('modo en viaje', /Hoy/.test(await tx(A, '#viajeDet')) && !/Antes de salir/.test(await tx(A, '#viajeDet'))); await foto(A, 12);
+// Transporte, vuelos y Google Maps
+await A.click('#aSala'); await A.click('[data-form=viajes]'); await A.fill('#vf-lug', 'Zzz'); await A.waitForSelector('#vf-clima', { state: 'visible', timeout: 9000 }); ok('sin transporte no pide vuelos', !await A.isVisible('.vuelta'));
+await A.fill('#vf-f', D(5)); await A.click('.tipos.dos label >> nth=0'); await A.fill('#vf-fin', D(30)); ok('vuelos siguen las fechas', await A.inputValue('.vuelta >> nth=0 >> [data-c=f]') === D(5) && await A.inputValue('.vuelta >> nth=1 >> [data-c=f]') === D(30));
+await A.fill('.vuelta >> nth=0 >> [data-c=vn]', 'avianca'); await A.click('#vF .n'); ok('número mal escrito', await A.isVisible('.vuelta')); await A.locator('.vuelta').nth(0).scrollIntoViewIfNeeded(); await foto(A, 15);
+await A.fill('.vuelta >> nth=0 >> [data-c=vn]', 'av 46'); await A.fill('.vuelta >> nth=0 >> [data-c=h]', '08:10'); await A.fill('.vuelta >> nth=1 >> [data-c=vn]', 'AV47'); await A.click('#vF .n'); await W(A, 1500);
+const r0 = await tx(A, '#viajeDet'); ok('una semana antes pide confirmar', /Confirmar horarios/.test(r0) && /AV 46 · 08:10/.test(r0) && !/AV 47 ·/.test(r0)); ok('enlace del horario', /google\.com\/search\?q=vuelo%20AV%2046/.test(await A.getAttribute('.fila a.cop', 'href')), await A.getAttribute('.fila a.cop', 'href')); await foto(A, 16);
+await A.click('[data-rev]'); await W(A); ok('horario confirmado', await A.getAttribute('[data-rev]', 'aria-pressed') === 'true'); await B.goto(U + '#viajes'); await W(B); await B.click('#viajeLista .viaje:has-text("Zzz")'); ok('B lo ve confirmado', await B.getAttribute('[data-rev]', 'aria-pressed') === 'true');
+await A.click('.fila:has([data-rev]) .t'); await A.fill('#vf-h', '09:30'); await A.click('#vF .n'); await W(A); ok('si cambia la hora, vuelve a pedir', await A.getAttribute('[data-rev]', 'aria-pressed') === 'false');
+await tab(A, 'rsv'); ok('vuelos en Reservas', (await tx(A, '#viajeDet')).includes('AV 47'));
+await A.click('.meta button'); ok('editar trae los vuelos', await A.inputValue('.vuelta >> nth=0 >> [data-c=vn]') === 'AV 46'); await A.click('.vuelta >> nth=1 >> b'); await A.click('#vF .n'); await W(A); ok('editar no duplica vuelos', await A.locator('#viajeDet .fila').count() === 2);
+await tab(A, 'plan'); await A.click('#viajeDet h2:last-of-type button'); await A.fill('#vf-n', 'Museo'); await A.fill('#vf-lugar', 'Museo de Antropología'); ok('buscar en Maps', /maps\/search\/\?api=1&query=Museo%20de%20Antropolog/.test(await A.getAttribute('#vBusca', 'href')), await A.getAttribute('#vBusca', 'href')); await A.locator('#vf-gm').scrollIntoViewIfNeeded(); await foto(A, 17);
+await A.fill('#vf-gm', 'https://malo.com/maps'); await A.click('#vF .n'); ok('enlace ajeno no entra', await A.isVisible('#vf-gm')); await A.fill('#vf-gm', ''); await A.click('#vF .n'); await W(A); ok('sitio abre Google Maps', /query=Museo%20de%20Antropolog%C3%ADa%2C%20Zzz/.test(await A.getAttribute('a.pin', 'href')), await A.getAttribute('a.pin', 'href'));
+await A.click('.fila:has(.pin) .t'); await A.click('#vHoja [data-form]'); await A.fill('#vf-gm', 'Mira: https://maps.app.goo.gl/AbC123?g_st=ic'); await A.click('#vF .n'); await W(A); ok('enlace exacto', await A.getAttribute('a.pin', 'href') === 'https://maps.app.goo.gl/AbC123?g_st=ic'); await foto(A, 18);
+await A.click('.meta button'); await A.fill('.vuelta >> nth=0 >> [data-c=f]', D(25)); await A.click('#vF .n'); await W(A); await tab(A, 'res'); await foto(A, 19); await A.click('[data-ini]'); await W(A); ok('corrige el inicio', !await A.locator('[data-ini]').count() && /Faltan 25/.test(await tx(A, '.meta'))); await A.click('#tUndo'); await W(A); ok('deshacer inicio', await A.locator('[data-ini]').count() === 1);
+await A.click('.meta button'); await A.click('.tipos.dos label >> nth=1'); ok('carro esconde vuelos', !await A.isVisible('.vuelta')); await A.click('#vF .n'); await W(A); ok('ruta en carro', /maps\/dir\/\?api=1&travelmode=driving&destination=Zzz/.test(await A.getAttribute('.acts a[href*="/dir/"]', 'href'))); await foto(A, 20);
+await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel'); await W(A, 1500); await A.click('#viajeLista .viaje:has-text("Pueblo X")');
 // Los viajes aparecen solos en el Calendario
 const cal = async p => { await p.goto(U + '#notas'); await W(p, 300); return (await tx(p, '#fechas')).replace(/\s+/g, ' '); };
 const c0 = await cal(B); ok('calendario: el viaje viejo y los nuevos', /Viaje: Mexico/.test(c0) && /Viaje: Oaxaca/.test(c0) && /Viaje: Pueblo XEn curso/.test(c0), c0); await foto(B, 14);
