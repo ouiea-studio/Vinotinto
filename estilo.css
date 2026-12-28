@@ -412,7 +412,7 @@ li.cath:first-child{padding-top:6px}
 .cuadro.torcido{transition:transform .9s cubic-bezier(.35,1.9,.5,1)}
 .foco .on,.foco .off{opacity:0;transition:opacity .45s}
 .foco.vive .off,.foco.prende .on{opacity:1}
-#micro{opacity:0;transition:opacity .25s}
+#micro{opacity:0;transition:opacity .7s}
 #micro.cocina{opacity:1}
 @media(prefers-reduced-motion:no-preference){
   .cocina .vapor{animation:vapor 1.8s ease-in-out infinite}

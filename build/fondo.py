@@ -85,13 +85,9 @@ def planta():
 
 def nevera():
     vis='M772 400H838V465.6L820 465.2L800 469L793.8 474L791.3 481L792.8 498L797.6 516L801 526L802.6 530.4L790 525.6L775.6 520.3L772 519Z'
-    items=('<path d="M775 411.4H800V530H775Z" fill="#fff0a8"/><path d="M775 411.4H779V530H775Z" fill="#ffe27a"/>'
-      '<path d="M779.5 427.5V421L781 418.5V415.5H784.4V418.5L786 421V427.5Z" fill="#fffdf6" stroke="#0c0b0b" stroke-width=".7"/><path d="M779.5 422.5H786V425H779.5Z" fill="#2f5fd6"/>'
-      '<rect x="779" y="443" width="5.5" height="8.5" rx="1" fill="#f2553f" stroke="#0c0b0b" stroke-width=".7"/><rect x="779" y="441.2" width="5.5" height="2.2" fill="#fffaf0" stroke="#0c0b0b" stroke-width=".6"/>'
-      '<circle cx="781.5" cy="471.6" r="3.7" fill="#6db35b" stroke="#0c0b0b" stroke-width=".7"/><circle cx="787" cy="472.4" r="2.9" fill="#ec8a1f" stroke="#0c0b0b" stroke-width=".7"/>'
-      '<path d="M775 428H800M775 452H800M775 476H800M775 500H800M775 411H800" stroke="#0c0b0b" stroke-width=".9"/>')
-    return (f'<clipPath id="cnv"><path d="{vis}"/></clipPath><linearGradient id="gnv" gradientUnits="userSpaceOnUse" x1="800" y1="0" x2="814" y2="0"><stop stop-color="#a5a4a3"/><stop offset="1" stop-color="#a5a4a3" stop-opacity="0"/></linearGradient><linearGradient id="glz"><stop stop-color="#ffe27a" stop-opacity="0"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>',
-      f'<g id="nevera" hidden><path id="nvLuz" d="M773.6 413L746 430V512L773.6 518.8Z" fill="url(#glz)"/><g clip-path="url(#cnv)">{items}<path id="nvCanto" fill="#6f6d6c" stroke="{NEGRO}" stroke-width=".9"/><path id="nvPuerta" fill="url(#gnv)"/><path id="nvBorde" fill="none" stroke="{NEGRO}" stroke-width="1.5"/>'
+    # solo la luz: una rendija plana y su reflejo sobre el mueble, sin mostrar lo de adentro
+    return (f'<clipPath id="cnv"><path d="{vis}"/></clipPath><linearGradient id="gnv" gradientUnits="userSpaceOnUse" x1="796" y1="0" x2="810" y2="0"><stop stop-color="#a5a4a3"/><stop offset="1" stop-color="#a5a4a3" stop-opacity="0"/></linearGradient>',
+      f'<g id="nevera" hidden><path id="nvLuz" fill="#ffe3a0"/><g clip-path="url(#cnv)"><path d="M775 411.4H788V530H775Z" fill="#ffeec2"/><path d="M775 411.4H776.6V530H775Z" fill="#f3c877"/><path d="M775 411H800" stroke="{NEGRO}" stroke-width=".9"/><path id="nvCanto" fill="#6f6d6c" stroke="{NEGRO}" stroke-width=".9"/><path id="nvPuerta" fill="url(#gnv)"/><path id="nvBorde" fill="none" stroke="{NEGRO}" stroke-width="1.5"/>'
       f'<g id="nvManija"><rect x="782.4" y="418.9" width="4.9" height="30.4" rx="2.4" fill="#8f8d8c" stroke="{NEGRO}" stroke-width="1.1"/><path d="M784 422V436" stroke="#3c3a39" stroke-width="1.8"/></g></g>'
       f'<path d="M774.4 409V519" stroke="{NEGRO}" stroke-width="1.5"/></g>')
 
@@ -127,13 +123,14 @@ def cuadros():
     return o
 
 def micro():
-    v='M502 358.2L537.5 356.9L538.5 376.8L503.8 378.7Z'
-    return (f'<clipPath id="cmi"><path d="{v}"/></clipPath><radialGradient id="gmi" cx=".5" cy=".35" r=".75"><stop stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffcf52"/><stop offset="1" stop-color="#ef8f22"/></radialGradient>',
-     f'<g id="micro"><path d="{v}" fill="none" stroke="#ffcf52" stroke-width="7" stroke-opacity=".28" stroke-linejoin="round"/><g clip-path="url(#cmi)"><path d="{v}" fill="url(#gmi)"/>'
-     f'<ellipse cx="520.8" cy="374.6" rx="13" ry="2.2" fill="#fffaf0" stroke="{NEGRO}" stroke-width=".7"/>'
-     f'<g id="taza"><path class="asa" fill="none" stroke="{NEGRO}" stroke-width="2.3"/><path class="asa" fill="none" stroke="#2f5fd6" stroke-width="1"/><path d="M-4.6 -9.5H4.6L3.9 0Q0 1.3 -3.9 0Z" fill="#2f5fd6" stroke="{NEGRO}" stroke-width=".8" stroke-linejoin="round"/><ellipse cy="-9.5" rx="4.6" ry="1.1" fill="#6b3a1c" stroke="{NEGRO}" stroke-width=".7"/></g>'
-     '<g class="vapor" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"><path d="M519 363Q517.6 361.3 519 359.8T519 356.6"/><path d="M522.6 363Q521.2 361.3 522.6 359.8T522.6 356.6"/></g></g>'
-     f'<path d="{v}" fill="none" stroke="{NEGRO}" stroke-width=".9"/><path d="M546.2 371.1L550.6 370.7V373.2L546.2 373.6Z" fill="#7dff9b"/></g>')
+    # a contraluz: tonos planos, malla de la puerta y siluetas en tinta
+    v='M502 358.2L537.5 356.9L538.5 376.8L503.8 378.7Z';t='#1f1a17'
+    return (f'<clipPath id="cmi"><path d="{v}"/></clipPath><pattern id="malla" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(43)"><circle cx=".75" cy=".75" r=".3" fill="{t}"/></pattern>',
+     f'<g id="micro"><g clip-path="url(#cmi)"><path d="{v}" fill="#c9782a"/><ellipse cx="520.5" cy="367" rx="15.5" ry="11.5" fill="#e59a35"/><ellipse cx="520.5" cy="367.5" rx="10" ry="8.6" fill="#f3bb5c"/>'
+     '<g class="vapor" fill="none" stroke="#fbdc9c" stroke-width="1.1" stroke-linecap="round"><path d="M520.8 363.4Q519.2 361.7 520.8 360T520.8 356.6"/></g>'
+     f'<path d="M509 375.4Q520.8 374.6 532.6 374.9L532 375.9Q520.8 376.6 509.8 376.4Z" fill="{t}"/>'
+     f'<g id="taza"><path class="asa" fill="none" stroke="{t}" stroke-width="1.35"/><path d="M-5.2 -9.2Q0 -10.2 5.2 -9.3C5.2 -4.6 4.4 -2 2.5 -1.1L2.7 0Q0 .6 -2.7 0L-2.5 -1.1C-4.4 -2 -5.2 -4.6 -5.2 -9.2Z" fill="{t}"/></g>'
+     f'<path d="{v}" fill="url(#malla)" opacity=".5"/></g><path d="{v}" fill="none" stroke="{NEGRO}" stroke-width=".9"/></g>')
 
 def libro():
     return ('<g id="libro" hidden><path d="M602.3 624.3L622 641.8L620.9 643L602.7 627.6Z" fill="#fdfcfa"/><g id="hojas"></g></g>')
@@ -146,10 +143,24 @@ def focos():
     o=''.join(f'<g class="foco" transform="translate({x} {y})"><path class="off" d="{l}" fill="#b9aeaa" stroke="{NEGRO}" stroke-width=".8"/><g class="on"><ellipse rx="42" ry="13" fill="url(#gfo)"/><path d="M-5 1H5L30 62H-30Z" fill="url(#gha)"/><path d="{l}" fill="#fffbe0" stroke="{NEGRO}" stroke-width=".8"/></g></g>' for x,y in FOCOS)
     return d,o
 
+# Parlantes: contorno (12 px por unidad, origen 284,436), y (cx, cy, radio) del woofer y del tweeter
+PARLANTES=[([(x/12+284,y/12+436) for x,y in c],w,t) for c,w,t in (
+ ([(92,100),(95,40),(107,18),(200,8),(510,14),(526,35),(526,560),(505,581),(110,579),(92,565)],(308.8,465.2,11.9),(308.75,447.6,6.1)),
+ ([(903,150),(905,60),(915,30),(932,0),(1245,0),(1300,35),(1319,60),(1326,300),(1316,567),(1290,576),(930,572),(911,547)],(377,465.2,11.7),(377.3,447.6,5.5)))]
+def parlantes():
+    o=''
+    for i,(c,w,t) in enumerate(PARLANTES):
+        x,y,X,Y=caja(c);im=f'<image href="img/parlante{i+1}.webp" x="{x}" y="{y}" width="{X-x}" height="{Y-y}"/>'
+        def cono(clase,cx,cy,r,dentro=''):
+            id=f'cp{i}{clase}'
+            return f'<g class="{clase}" data-c="{cx} {cy}"><clipPath id="{id}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath><g clip-path="url(#{id})">{im}</g>{dentro}</g>'
+        o+=f'<g class="parlante" data-c="{f((x+X)/2)} {f(max(p[1] for p in c))}">{im}{cono("woofer",*w,cono("cono",w[0],w[1],8.2))}{cono("tweeter",*t)}</g>'
+    return o
+
 if __name__=='__main__':
     out=sys.argv[1]
     cab='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 864" '
     open(out+'/teclas.svg','w').write(cab+f'width="1152" height="864">{sinte.fijo()}{rhodes.fijo()}</svg>')
     dr,r=rhodes.moviles(range(14));ds,s=sinte.moviles(range(1,14));dp,p=planta();dn,n=nevera();dc,c=copas();dm,mi=micro();df,fo=focos()
-    open(out+'/vivo.svg','w').write('<svg class="fondo" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+dr+ds+dp+dn+dc+dm+df+'</defs>'+fo+cuadros()+mi+disco()+s+r+limpion()+c+n+p+libro()+'</svg>')
+    open(out+'/vivo.svg','w').write('<svg class="fondo" viewBox="0 0 1152 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+dr+ds+dp+dn+dc+dm+df+'</defs>'+fo+cuadros()+mi+parlantes()+disco()+s+r+limpion()+c+n+p+libro()+'</svg>')
     print(' '.join(f'{x:.2f},{y:.2f}' for x,y in PLANTA))

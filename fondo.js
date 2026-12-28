@@ -53,14 +53,14 @@ function pintaTela(k,w){
 const nev=$('nevera');let abierta=0,meta=0;
 function pintaNevera(p){
   nev.toggleAttribute('hidden',p<=0);if(p<=0)return;
-  const x=774.6+11*p,arr=411-1.6*p;
+  const x=774.6+6*p,arr=411-.9*p;
   $('nvPuerta').setAttribute('d',`M${f(x)} ${f(arr)}L837 408.4V531H${f(x+.6)}Z`);
   $('nvBorde').setAttribute('d',`M837 408.4L${f(x)} ${f(arr)}L${f(x+.9)} 532`);
   $('nvCanto').setAttribute('d',`M${f(x)} ${f(arr)}L${f(x-2*p)} ${f(arr+1.2*p)}L${f(x-1.4*p)} 532H${f(x+.9)}Z`);
-  $('nvManija').setAttribute('transform',`translate(${f(9.2*p)} ${f(-.6*p)})`);
-  $('nvLuz').setAttribute('opacity',f(.5*p));
+  $('nvManija').setAttribute('transform',`translate(${f(5*p)} ${f(-.4*p)})`);
+  $('nvLuz').setAttribute('d',`M773.6 440L${f(773.6-15*p)} ${f(440+22*p)}V${f(518.6-4.5*p)}L773.6 518.6Z`);$('nvLuz').setAttribute('opacity',f(.2*p));
 }
-(async()=>{await espera(5000);for(;;){if(!quieta()){meta=1;await espera(azar(3200,4500));meta=0}await espera(azar(12000,22000))}})();
+(async()=>{await espera(5000);for(;;){if(!quieta()){meta=1;await espera(azar(3200,4500));meta=0}await espera(azar(18000,32000))}})();
 
 /* ---------- Cuadros: se tuercen y alguien los va enderezando, uno a uno ---------- */
 const mezcla=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
@@ -89,8 +89,8 @@ const mic=$('micro'),taza=$('taza'),asas=taza.querySelectorAll('.asa');let giro=
 function pintaTaza(dt){
   giro+=dt*1.15;const c=Math.cos(giro),s=Math.sin(giro);
   taza.setAttribute('transform',`translate(${f(520.8+4*c)} ${f(374.4+.7*s)})`);
-  const x=4.1*Math.cos(giro+.6),w=x+3.6*Math.cos(giro+.6);
-  asas.forEach(a=>a.setAttribute('d',`M${f(x)} -7.4C${f(w)} -7.6 ${f(w)} -2.4 ${f(x*.93)} -2.4`));
+  const q=Math.tanh(2.6*Math.cos(giro+.6)),x=4.5*q,w=9.2*q;   // el asa casi siempre de perfil, para que se lea como taza
+  asas.forEach(a=>a.setAttribute('d',`M${f(x)} -7.9C${f(w)} -8.6 ${f(w)} -3 ${f(x*.8)} -3`));
 }
 
 /* ---------- Libro rojo: se abre, pasa dos hojas y se cierra ----------
@@ -116,6 +116,19 @@ function pintaLibro(t){
 }
 (async()=>{await espera(8000);for(;;){if(!quieta())pasa=0;await espera(TIEMPO.total*1000+azar(9000,17000))}})();
 
+/* ---------- Parlantes: rebotan con el bombo ----------
+   Dos compases en semicorcheas a 104 bpm. Cada 8 compases, uno de silencio. */
+const BOMBO=[1,0,0,0,0,0,.7,0,1,0,0,0,0,0,0,.5, 1,0,0,.6,0,0,1,0,1,0,0,0,0,.6,.8,0],PASO=60/104/4;
+const pars=[...document.querySelectorAll('.parlante')].map(p=>[p,...['.woofer','.cono','.tweeter'].map(q=>p.querySelector(q))]);
+const crece=(e,x,y=x,g=0)=>{const[cx,cy]=e.dataset.c.split(' ');e.setAttribute('transform',`translate(${cx} ${cy}) rotate(${f(g)}) scale(${x.toFixed(3)} ${y.toFixed(3)}) translate(${-cx} ${-cy})`)};
+let compas=0,golpe=0,agudo=0,previo=-1,lado=1;
+function pintaParlantes(dt){
+  compas+=dt;const n=Math.floor(compas/PASO),calla=Math.floor(n/16)%9===8;
+  golpe*=Math.exp(-dt*9);agudo*=Math.exp(-dt*16);
+  if(n!==previo){previo=n;if(!calla){const b=BOMBO[n%32];if(b){golpe=Math.max(golpe,b);lado=-lado}if(n%4===2)agudo=1}}
+  for(const[p,w,c,t]of pars){crece(p,1+.022*golpe,1+.05*golpe,.5*lado*golpe);crece(w,1+.06*golpe);crece(c,1+.16*golpe);crece(t,1+.09*agudo)}
+}
+
 /* ---------- Un solo reloj, a 30 cuadros por segundo ---------- */
 let antes=0,k=0;pintaTela(0,.25);
 function cuadro(t){
@@ -123,8 +136,9 @@ function cuadro(t){
   const dt=Math.min(.1,(t-antes)/1000);antes=t;
   const viento=.35+.65*Math.max(0,Math.sin(t/2300)*Math.sin(t/5100+1));   // brisa con ráfagas
   k+=dt*(1.8+1.4*viento);pintaTela(k,viento);
+  pintaParlantes(dt);
   if(mic.classList.contains('cocina'))pintaTaza(dt);
   if(pasa>=0){pasa+=dt;if(pasa>=TIEMPO.total)pasa=-1;pintaLibro(pasa)}
-  if(abierta!==meta){abierta+=Math.sign(meta-abierta)*Math.min(Math.abs(meta-abierta),dt/1.1);pintaNevera(abierta*abierta*(3-2*abierta))}
+  if(abierta!==meta){abierta+=Math.sign(meta-abierta)*Math.min(Math.abs(meta-abierta),dt/1.8);pintaNevera(abierta*abierta*(3-2*abierta))}
 }
 requestAnimationFrame(cuadro);
