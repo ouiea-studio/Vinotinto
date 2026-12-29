@@ -3,6 +3,7 @@
 // En `items`, sin `tp` es una cosa de la maleta; con `tp` es 'ev' (reserva o actividad),
 // 'pend' (pendiente antes de salir) o 'mano' (dato a la mano).
 import { buscaLugar, clima, tipoClima, hayPronostico, suma, dif } from './clima.js';
+import { sugiere, busca } from './sitios.js';
 
 export const CATS = ['Documentos', 'Ropa', 'Aseo', 'Extras'];
 export const catOf = i => (CATS.includes(i.k) ? i.k : 'Extras');
@@ -35,14 +36,18 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   const cor = s => fm(s, { day: 'numeric', month: 'short' }).replace(' de ', ' ');
   const ord = (a, b) => ((a.f || '9') + (a.h || '99')).localeCompare((b.f || '9') + (b.h || '99'));
   const esRes = e => e.tipo !== 'act' || e.cod;
-  // Google Maps: el enlace exacto si lo pegaron; si no, una búsqueda del sitio en la ciudad del viaje. No necesita clave.
+  // Mapas: si el sitio se eligió de la lista lleva nombre y coordenadas; si no, se busca el texto en la ciudad del viaje.
   const MAPS = /https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|share\.google|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"<>]*/i;
   const ciudad = v => [v?.lug, v?.pais].filter(Boolean).join(', ');
   const enCiudad = t => (t.includes(',') ? t : [t, ciudad(V())].filter(Boolean).join(', '));
-  const buscaMapa = t => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(enCiudad(t));
-  const mapa = e => (MAPS.test(e.gm || '') ? e.gm.match(MAPS)[0] : e.lugar ? buscaMapa(e.lugar) : '');
-  const ruta = v => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(ciudad(v));
-  const pin = e => { const m = mapa(e); return m ? `<a class="pin" href="${esc(m)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(e.n)} en Google Maps">${ic('act')}</a>` : ''; };
+  const cod = encodeURIComponent, pegado = e => (MAPS.test(e.gm || '') ? e.gm.match(MAPS)[0] : '');
+  const hayMapa = e => !!(e.lugar || e.sn || pegado(e));
+  const google = e => pegado(e) || 'https://www.google.com/maps/search/?api=1&query=' + cod(e.sn ? [e.sn, e.lugar].filter(Boolean).join(', ') : enCiudad(e.lugar));
+  const apple = e => 'https://maps.apple.com/search?query=' + (e.sn ? cod(e.sn) + `&center=${+e.slat},${+e.slon}&span=0.02,0.02` : cod(enCiudad(e.lugar || e.n)));
+  const enlace = (h, t, c = 'bt') => `<a class="${c}" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
+  const mapas = e => enlace(google(e), 'Google Maps') + enlace(apple(e), 'Mapas de Apple');
+  const ruta = v => enlace('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + cod(ciudad(v)), 'Google Maps') + enlace('https://maps.apple.com/directions?mode=driving&destination=' + cod(ciudad(v)), 'Mapas de Apple');
+  const pin = e => hayMapa(e) ? `<button class="pin" data-mapa="${esc(e.id)}" aria-label="Abrir ${esc(e.n)} en un mapa">${ic('act')}</button>` : '';
   /* Vuelos: AV46 se guarda junto y se lee "AV 46" */
   const VUELO = /^([A-Z][A-Z0-9]|[0-9][A-Z])(\d{1,4}[A-Z]?)$/;
   const junta = t => String(t || '').toUpperCase().replace(/[\s-]/g, '');
@@ -103,7 +108,7 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
       const en = enViaje(v), h = hoy(), a = new Date(), hora = String(a.getHours()).padStart(2, '0') + ':' + String(a.getMinutes()).padStart(2, '0');
       const ev = de('ev').filter(e => e.f).sort(ord), s = ev.find(e => e.f + (e.h || '99') >= h + hora);
       const pe = de('pend').sort((x, y) => !!x.ok - !!y.ok || (x.f || '9').localeCompare(y.f || '9') || (x.at || 0) - (y.at || 0)), ma = de('mano').sort((x, y) => (x.at || 0) - (y.at || 0));
-      const sig = s ? `<section class="caja sig"><span class="q">Lo que sigue · ${s.f === h ? 'hoy' : esc(dia(s.f))}${s.h ? ', ' + esc(s.h) : ''}</span><h3>${esc(s.n)}</h3><p>${esc([lee(s.vn), s.lugar].filter(Boolean).join(' · '))}</p>${s.cod ? `<div class="cod"><span>${esc(s.cod)}</span>${cop(s.cod)}</div>` : ''}<div class="acts">${mapa(s) ? `<a class="bt" href="${esc(mapa(s))}" target="_blank" rel="noopener">Google Maps</a>` : ''}<button class="bt n" data-ver="${esc(s.id)}">Ver detalle</button></div></section>`
+      const sig = s ? `<section class="caja sig"><span class="q">Lo que sigue · ${s.f === h ? 'hoy' : esc(dia(s.f))}${s.h ? ', ' + esc(s.h) : ''}</span><h3>${esc(s.n)}</h3><p>${esc([lee(s.vn), s.lugar].filter(Boolean).join(' · '))}</p>${s.cod ? `<div class="cod"><span>${esc(s.cod)}</span>${cop(s.cod)}</div>` : ''}<div class="acts">${hayMapa(s) ? `<button class="bt" data-mapa="${esc(s.id)}">Ver en el mapa</button>` : ''}<button class="bt n" data-ver="${esc(s.id)}">Ver detalle</button></div></section>`
         : ev.length ? '' : invita('Empieza por lo reservado', 'El vuelo o el hotel aparece solo en su día.');
       const hoyL = `<h2>Hoy <small>${esc(dia(h) + delDia(v, h))}</small></h2><div class="caja">${ev.filter(e => e.f === h).map(filaEv).join('') || vac('Día libre.')}</div>`;
       const pen = `<h2>Antes de salir ${pe.length ? `<small>${pe.filter(p => p.ok).length} de ${pe.length}</small>` : ''}<button data-form="pend">Agregar</button></h2><div class="caja">${pe.map(p => `<div class="fila${p.ok ? ' ok' : ''}">${chk(p)}<button class="t" data-form="pend" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${p.f ? esc(dia(p.f)) : 'Sin fecha'}</small></button><span class="q">${esc(p.q)}</span></div>`).join('') || vac('Nada pendiente en la casa.')}</div>`;
@@ -112,7 +117,7 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
       const vu = ev.filter(e => e.tipo === 'vuelo'), rev = vu.filter(e => e.vn && e.f >= h && dif(h, e.f) <= 7);
       const hor = rev.length ? `<h2>Confirmar horarios</h2><div class="caja">${rev.map(e => { const ok = e.rev === huella(e); return `<div class="fila${ok ? ' ok' : ''}"><button class="chk" data-rev="${esc(e.id)}" aria-pressed="${ok}" aria-label="Horario confirmado: ${esc(lee(e.vn))}"><i>${ic('chk')}</i></button><button class="t" data-form="ev" data-id="${esc(e.id)}"><b>${esc(lee(e.vn))}${e.h ? ' · ' + esc(e.h) : ''}</b><small>${esc(dia(e.f))}</small></button><a class="cop" href="${esc(consulta(e))}" target="_blank" rel="noopener">Ver horario</a></div>`; }).join('')}</div>` : '';
       const lejos = v.f && v.tr !== 'carro' && vu[0] && dif(v.f, vu[0].f) >= 7 && vu[0].f <= FIN(v) ? `<section class="caja aviso"><p>El viaje empieza el ${esc(cor(v.f))}, pero el primer vuelo es el ${esc(cor(vu[0].f))}.</p><button class="cop" data-ini="${vu[0].f}">Empezar el ${esc(cor(vu[0].f))}</button></section>` : '';
-      const auto = v.tr === 'carro' && ciudad(v) && FIN(v) >= h ? `<div class="acts"><a class="bt" href="${esc(ruta(v))}" target="_blank" rel="noopener">${ic('transporte')}<span>Ruta a ${esc(v.lug)}</span></a></div>` : '';
+      const auto = v.tr === 'carro' && ciudad(v) && FIN(v) >= h ? `<div class="acts"><button class="bt" data-ruta>${ic('transporte')}<span>Ruta a ${esc(v.lug)}</span></button></div>` : '';
       return lejos + sig + auto + hor + (en ? hoyL + man : pen + man);
     },
     plan(v) {
@@ -174,17 +179,17 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   const tit = t => `<h2><span id="vhT" tabindex="-1" autofocus>${esc(t)}</span><button type="button" data-x aria-label="Cerrar">×</button></h2>`;
   function ver(id) {
     const e = S.items.get(id); if (!e) return;
-    muestra(tit(e.n) + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="acts">${mapa(e) ? `<a class="bt" href="${esc(mapa(e))}" target="_blank" rel="noopener">Google Maps</a>` : ''}${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
+    muestra(tit(e.n) + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${hayMapa(e) ? `<div class="acts">${mapas(e)}</div>` : ''}<div class="acts">${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
   }
   const inp = (k, l, v, x = '', c = '') => `<label class="${c}">${l}<input id="vf-${k}" name="${k}" value="${esc(v)}" ${x}></label>`;
   const sel = (k, l, v, o, c = 'mitad') => `<label class="${c}">${l}<select id="vf-${k}" name="${k}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   const nombre = (l, v) => inp('n', l, v, 'required autocomplete="off"'), qs = QUIEN.map(q => [q, q]);
   const campos = {
-    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset>${nombre('Nombre', o.n)}${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${inp('vn', 'Número de vuelo', lee(o.vn), 'autocomplete="off" autocapitalize="characters" placeholder="AV 46"')}${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('f2', 'Día de salida del hotel', o.f2, 'type="date" ' + lim)}${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<div class="maps"><a class="cop" id="vBusca" target="_blank" rel="noopener">Buscar en Google Maps</a><label>Enlace de Google Maps<input id="vf-gm" name="gm" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="Pégalo aquí si quieres el sitio exacto"></label></div>${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}<label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label>`; },
+    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${inp('vn', 'Número de vuelo', lee(o.vn), 'autocomplete="off" autocapitalize="characters" placeholder="AV 46"')}${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('f2', 'Día de salida del hotel', o.f2, 'type="date" ' + lim)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" id="vSitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details>${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}<label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
     pend: o => nombre('Qué falta', o.n) + inp('f', 'Para cuándo', o.f, 'type="date"', 'mitad') + sel('q', 'Quién', o.q || 'Ambos', qs),
     mano: o => nombre('Qué es', o.n) + inp('d', 'Dato', o.d, 'required autocomplete="off"'),
     items: o => nombre('Qué llevar', o.n) + sel('q', 'De quién', o.q || (U.q === 'Todo' ? 'Ambos' : U.q), qs) + sel('k', 'Categoría', o.id ? catOf(o) : 'Ropa', CATS.map(k => [k, k])),
-    viajes: o => `<div class="lugar"><label>¿A dónde van?<input id="vf-lug" name="lug" value="${esc(o.lug || '')}" ${o.id ? '' : 'required '}autocomplete="off" placeholder="Escribe una ciudad"></label><ul id="vSug"></ul></div>${o.id ? nombre('Nombre del viaje', o.n) : ''}${inp('f', 'Fecha de inicio', o.f, 'type="date" required', 'mitad')}${inp('fin', 'Fecha de final', o.fin, 'type="date" required', 'mitad')}<p id="vTmp" role="status"></p><fieldset class="tipos dos" aria-label="Medio de transporte"><legend>¿En qué van?</legend>${[['avion', 'vuelo', 'Avión'], ['carro', 'transporte', 'Carro']].map(([k, i, t]) => `<label><input type="radio" name="tr" value="${k}"${o.tr === k ? ' checked' : ''}>${ic(i)}${t}</label>`).join('')}</fieldset><div id="vVuelos"></div>${sel('clima', '¿Qué clima hace?', o.clima || 'intermedio', Object.entries(CLIMA), '')}<p class="fuente">Lugares y clima de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y GeoNames</p>`,
+    viajes: o => `<div class="lugar"><label>¿A dónde van?<input id="vf-lug" name="lug" value="${esc(o.lug || '')}" ${o.id ? '' : 'required '}autocomplete="off" placeholder="Escribe una ciudad"></label><ul id="vSug" class="sug"></ul></div>${o.id ? nombre('Nombre del viaje', o.n) : ''}${inp('f', 'Fecha de inicio', o.f, 'type="date" required', 'mitad')}${inp('fin', 'Fecha de final', o.fin, 'type="date" required', 'mitad')}<p id="vTmp" role="status"></p><fieldset class="tipos dos" aria-label="Medio de transporte"><legend>¿En qué van?</legend>${[['avion', 'vuelo', 'Avión'], ['carro', 'transporte', 'Carro']].map(([k, i, t]) => `<label><input type="radio" name="tr" value="${k}"${o.tr === k ? ' checked' : ''}>${ic(i)}${t}</label>`).join('')}</fieldset><div id="vVuelos"></div>${sel('clima', '¿Qué clima hace?', o.clima || 'intermedio', Object.entries(CLIMA), '')}<p class="fuente">Lugares y clima de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y GeoNames</p>`,
   };
   const NOM = { ev: 'Agregar al viaje', pend: 'Pendiente', mano: 'Dato a la mano', items: 'Para la maleta', viajes: 'Nuevo viaje' };
 
@@ -195,14 +200,53 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     const f = $('vF'), E = f.elements;
     if (c === 'viajes') return formViaje(f, E, o);
     if (id) $('vDel').onclick = async () => { cierra(); const prev = { ...S.items.get(id) }; delete prev.id; if (await borrar('items', id)) toast(o.n + ' eliminado', () => guardar('items', id, prev)); };
-    if (c === 'ev') { const aj = () => { const h = E.tipo.value === 'hotel'; E.f2.closest('label').hidden = !h; E.f2.disabled = !h; if (h && E.f.value) E.f2.min = suma(E.f.value, 1); const w = E.tipo.value === 'vuelo'; E.vn.closest('label').hidden = !w; E.vn.disabled = !w; $('vBusca').href = buscaMapa(E.lugar.value.trim() || E.n.value.trim()); }; aj(); f.onchange = aj; E.vn.oninput = () => E.vn.setCustomValidity(''); E.gm.oninput = () => E.gm.setCustomValidity(''); E.lugar.oninput = E.n.oninput = aj; f.querySelector('.bt.n').onclick = () => { if (!E.vn.disabled) valeVuelo(E.vn); E.gm.setCustomValidity(!E.gm.value.trim() || MAPS.test(E.gm.value) ? '' : 'Pega un enlace de Google Maps'); }; }
+    if (c === 'ev') { const aj = () => { const h = E.tipo.value === 'hotel'; E.f2.closest('label').hidden = !h; E.f2.disabled = !h; if (h && E.f.value) E.f2.min = suma(E.f.value, 1); const w = E.tipo.value === 'vuelo'; E.vn.closest('label').hidden = !w; E.vn.disabled = !w; }; aj(); f.onchange = aj; E.vn.oninput = () => E.vn.setCustomValidity(''); E.gm.oninput = () => E.gm.setCustomValidity(''); const eligio = buscador(f, E, o); f.querySelector('.bt.n').onclick = () => { if (!E.vn.disabled) valeVuelo(E.vn); E.gm.setCustomValidity(!E.gm.value.trim() || MAPS.test(E.gm.value) ? '' : 'Pega un enlace de Google Maps'); if (!E.gm.validity.valid) f.querySelector('.pega').open = true; };
+      f.eligio = eligio; }
     f.onsubmit = async e => {
       e.preventDefault(); const r = Object.fromEntries(new FormData(f)); r.n = r.n.trim(); if (!r.n) return;
-      if (c === 'ev') { if (r.tipo !== 'hotel') r.f2 = ''; r.vn = r.tipo === 'vuelo' ? junta(r.vn) : ''; r.gm = r.gm.match(MAPS)?.[0] || ''; }
+      if (c === 'ev') { if (r.tipo !== 'hotel') r.f2 = ''; r.vn = r.tipo === 'vuelo' ? junta(r.vn) : ''; r.gm = r.gm.match(MAPS)?.[0] || ''; const x = f.eligio(); r.sn = x?.sn || ''; r.slat = x?.slat ?? null; r.slon = x?.slon ?? null; }
       if (c === 'ev' && r.f) U.dia = r.f;
       cierra();
       if (id) cambia('items', id, r); else guardar('items', nid(), { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
     };
+  }
+
+  // Sugiere sitios reales al escribir el nombre o el sitio. Al elegir uno se llena la dirección.
+  function buscador(f, E, o) {
+    let sitio = o.sn ? { sn: o.sn, slat: o.slat, slon: o.slon } : null, t = 0, ac = null, hallados = [];
+    const vivo = () => $('vF') === f, cerca = V(), listas = [...f.querySelectorAll('.sug')];
+    const dice = x => { if (vivo()) $('vSitio').textContent = x; };
+    const cuenta2 = () => dice(sitio ? 'En el mapa: ' + sitio.sn : '');
+    const limpia = () => { hallados = []; listas.forEach(l => { l.innerHTML = ''; }); };
+    const pon = (c, l, q, pie) => { if (!vivo()) return; limpia(); hallados = l; listas.find(x => x.dataset.de === c).innerHTML = l.map((x, i) => `<li><button type="button" data-i="${i}"><b>${esc(x.sn)}</b><small>${esc(x.dir)}</small></button></li>`).join('') + (pie ? `<li><button type="button" class="mas2" data-busca="${esc(q)}">${pie}</button></li>` : ''); };
+    const escribe = c => () => {
+      if (c === 'lugar') { sitio = null; cuenta2(); }
+      clearTimeout(t); ac?.abort(); limpia(); const q = E[c].value.trim();
+      if (q.length < 4 || (c === 'n' && (E.tipo.value === 'vuelo' || sitio))) return;
+      t = setTimeout(async () => {
+        const yo = ac = new AbortController(), otra = `Buscar “${esc(q)}”`;
+        try { const l = await sugiere(q, cerca, yo.signal); if (!yo.signal.aborted) pon(c, l, q, l.length ? '' : otra); }
+        catch (e) { if (!yo.signal.aborted && navigator.onLine) pon(c, [], q, otra); }
+      }, 600);
+    };
+    E.n.oninput = escribe('n'); E.lugar.oninput = escribe('lugar');
+    listas.forEach(l => {
+      l.onmousedown = e => e.preventDefault();
+      l.onclick = async e => {
+        const b = e.target.closest('button'); if (!b) return; const c = l.dataset.de;
+        if (b.dataset.busca != null) {
+          const q = b.dataset.busca; b.disabled = true; b.textContent = 'Buscando…';
+          let r = []; try { r = await busca(q, cerca); } catch (err) { /* sin servicio: queda el texto */ }
+          if (!vivo() || E[c].value.trim() !== q) return;
+          pon(c, r, q, ''); if (!r.length) dice('No lo encontré. En el mapa se buscará por el texto.'); return;
+        }
+        const x = hallados[+b.dataset.i]; if (!x) return; sitio = x;
+        if (c === 'n' || !E.n.value.trim()) E.n.value = x.sn;
+        E.lugar.value = x.dir; E.gm.value = ''; limpia(); E[c].blur(); cuenta2();
+      };
+    });
+    cuenta2();
+    return () => { clearTimeout(t); ac?.abort(); return sitio; };
   }
 
   function formViaje(f, E, o) {
@@ -295,6 +339,8 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     else if ('ver' in s) ver(s.ver);
     else if ('mas' in s) muestra(tit('Agregar') + `<div class="menu"><button data-form="ev" data-tipo="vuelo">${ic('entrada')}Reserva</button><button data-form="ev" data-tipo="act">${ic('act')}Actividad o idea</button><button data-form="items">${ic('maleta')}Para la maleta</button><button data-form="pend">${ic('chk')}Pendiente</button><button data-form="mano">${ic('mano')}Dato a la mano</button></div>`);
     else if ('ok' in s) { const o = S.items.get(s.ok); if (o) cambia('items', s.ok, { ok: !o.ok }); }
+    else if ('mapa' in s) { const o = S.items.get(s.mapa); if (o) muestra(tit(o.sn || o.n) + (o.lugar ? `<p>${esc(o.lugar)}</p>` : '') + `<div class="acts">${mapas(o)}</div>`); }
+    else if ('ruta' in s) muestra(tit('Ruta a ' + V().lug) + `<div class="acts">${ruta(V())}</div>`);
     else if ('rev' in s) { const o = S.items.get(s.rev); if (o) cambia('items', s.rev, { rev: o.rev === huella(o) ? '' : huella(o) }); }
     else if ('ini' in s) {
       const { id, f, cl, ...x } = V(), prev = { ...x, f, ...(cl ? { cl } : {}) }; buscando.delete(id); U.dia = '';
