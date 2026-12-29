@@ -5,12 +5,15 @@
 import { buscaLugar, clima, tipoClima, hayPronostico, suma, dif } from './clima.js';
 import { sugiere, busca } from './sitios.js';
 import { comprime, esImagen } from './imagenes.js';
+import { manejo, claveRuta, textoRuta } from './rutas.js';
 
 export const CATS = ['Documentos', 'Ropa', 'Aseo', 'Extras'];
 export const catOf = i => (CATS.includes(i.k) ? i.k : 'Extras');
 export const esMaleta = i => !i.tp;
 const CLIMA = { frio: 'Frío', intermedio: 'Intermedio', caliente: 'Caliente' };
 const TIPO = { vuelo: 'Vuelo', hotel: 'Hotel', transporte: 'Traslado', comida: 'Comida', entrada: 'Entrada', act: 'Paseo' };
+const DE_VIAJE = ['vuelo', 'hotel']; // se editan con el viaje: Transporte y Estadía
+const BOGOTA = { lug: 'Bogotá', pais: 'Colombia', lat: 4.6097, lon: -74.0817 };
 const QUIEN = ['Ambos', 'JS', 'LD'];
 const PERSONAL = { Documentos: ['Documento de viaje'], Ropa: ['Ropa interior', 'Medias', 'Partes de arriba', 'Partes de abajo', 'Pijama', 'Zapatos cómodos'], Aseo: ['Cepillo de dientes'], Extras: ['Audífonos'] };
 const ROPA_CLIMA = { frio: ['Abrigo', 'Gorro y guantes'], intermedio: ['Chaqueta liviana'], caliente: ['Ropa de baño', 'Gorra'] };
@@ -37,7 +40,8 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   const cor = s => fm(s, { day: 'numeric', month: 'short' }).replace(' de ', ' ');
   const ord = (a, b) => ((a.f || '9') + (a.h || '99')).localeCompare((b.f || '9') + (b.h || '99'));
   const imgs = id => [...S.items.values()].filter(i => i.tp === 'img' && i.de === id && esImagen(i.d)).sort((a, b) => (a.at || 0) - (b.at || 0));
-  const esRes = e => e.tipo !== 'act' || e.cod || imgs(e.id).length;
+  // Reservado: lo que se marcó a mano; si nunca se marcó, lo que ya tiene código, enlace, imagen o número de vuelo.
+  const esRes = e => (typeof e.res === 'boolean' ? e.res : !!(e.cod || e.url || e.vn || imgs(e.id).length));
   const verImg = (e, c = 'cop') => { const n = imgs(e.id).length; return n ? `<button class="${c}" data-img="${esc(e.id)}" aria-label="Ver imagen de ${esc(e.n)}">${c === 'cop' ? 'Ver' : n > 1 ? `Ver ${n} imágenes` : 'Ver imagen'}</button>` : ''; };
   // Mapas: si el sitio se eligió de la lista lleva nombre y coordenadas; si no, se busca el texto en la ciudad del viaje.
   const MAPS = /https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|share\.google|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"<>]*/i;
@@ -97,14 +101,24 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
     }).catch(() => {});
   }
 
+  const sale = v => v.sal || BOGOTA;
+  const enCarro = v => (v.lat != null && v.man?.k === claveRuta(sale(v), v) ? v.man : null);
+  function refrescaRuta(v) { // si no se pudo calcular al guardar, se intenta al abrir el viaje
+    if (v.tr !== 'carro' || v.lat == null || enCarro(v) || !llego() || !navigator.onLine || Date.now() - (buscando.get('r' + v.id) || 0) < 10 * 6e4) return;
+    buscando.set('r' + v.id, Date.now());
+    manejo(sale(v), v).then(man => { const a = S.viajes.get(v.id); if (a?.tr === 'carro' && a.lat != null && claveRuta(sale(a), a) === man.k) cambia('viajes', v.id, { man }); }).catch(() => {});
+  }
+  const cajaRuta = v => `<section class="caja ruta"><div><b>${esc(sale(v).lug)} a ${esc(v.lug || v.n)}</b><small>${esc(enCarro(v) ? textoRuta(enCarro(v)) + (enCarro(v).nada ? '' : ', sin tráfico') : 'En carro')}</small></div>${ciudad(v) ? '<button class="cop" data-ruta>Ver ruta</button>' : ''}</section>`;
+
   /* ---------- Piezas ---------- */
   const chk = o => `<button class="chk" data-ok="${esc(o.id)}" aria-pressed="${!!o.ok}" aria-label="Listo: ${esc(o.n)}"><i>${ic('chk')}</i></button>`;
   const cop = t => `<button class="cop" data-cop="${esc(t)}" aria-label="Copiar ${esc(t)}">Copiar</button>`;
   const icono = e => `<span class="ic ${TIPO[e.tipo] ? e.tipo : 'act'}">${ic(e.tipo)}</span>`;
   const sitio = e => (e.lugar || TIPO[e.tipo] || '').split(',')[0];
-  const filaEv = e => `<div class="fila"><span class="hora">${esc(e.h || '')}</span>${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc([lee(e.vn), e.cod && 'Reserva ' + e.cod].filter(Boolean).join(' · ') || sitio(e))}</small></button>${pin(e)}</div>`;
+  const filaEv = e => `<div class="fila"><span class="hora">${esc(e.h || '')}</span>${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc([lee(e.vn), e.cod ? 'Reserva ' + e.cod : esRes(e) && 'Reservado'].filter(Boolean).join(' · ') || sitio(e))}</small></button>${pin(e)}</div>`;
   const vac = t => `<p class="vac">${t}</p>`;
-  const invita = (t, p) => `<section class="caja sig"><h3>${t}</h3><p>${p}</p><div class="acts"><button class="bt n" data-form="ev" data-tipo="vuelo">Agregar reserva</button></div></section>`;
+  const editaViaje = (sec, t, c = '') => `<button ${c ? `class="${c}" ` : ''}data-form="viajes" data-id="${esc(U.v)}" data-sec="${sec}">${t}</button>`;
+  const invita = (t, p) => `<section class="caja sig"><h3>${t}</h3><p>${p}</p><div class="acts">${editaViaje('tr', 'Transporte', 'bt n')}${editaViaje('es', 'Estadía', 'bt n')}</div></section>`;
 
   const T = {
     res(v) {
@@ -120,7 +134,7 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
       const vu = ev.filter(e => e.tipo === 'vuelo'), rev = vu.filter(e => e.vn && e.f >= h && dif(h, e.f) <= 7);
       const hor = rev.length ? `<h2>Confirmar horarios</h2><div class="caja">${rev.map(e => { const ok = e.rev === huella(e); return `<div class="fila${ok ? ' ok' : ''}"><button class="chk" data-rev="${esc(e.id)}" aria-pressed="${ok}" aria-label="Horario confirmado: ${esc(lee(e.vn))}"><i>${ic('chk')}</i></button><button class="t" data-form="ev" data-id="${esc(e.id)}"><b>${esc(lee(e.vn))}${e.h ? ' · ' + esc(e.h) : ''}</b><small>${esc(dia(e.f))}</small></button><a class="cop" href="${esc(consulta(e))}" target="_blank" rel="noopener">Ver horario</a></div>`; }).join('')}</div>` : '';
       const lejos = v.f && v.tr !== 'carro' && vu[0] && dif(v.f, vu[0].f) >= 7 && vu[0].f <= FIN(v) ? `<section class="caja aviso"><p>El viaje empieza el ${esc(cor(v.f))}, pero el primer vuelo es el ${esc(cor(vu[0].f))}.</p><button class="cop" data-ini="${vu[0].f}">Empezar el ${esc(cor(vu[0].f))}</button></section>` : '';
-      const auto = v.tr === 'carro' && ciudad(v) && FIN(v) >= h ? `<div class="acts"><button class="bt" data-ruta>${ic('transporte')}<span>Ruta a ${esc(v.lug)}</span></button></div>` : '';
+      const auto = v.tr === 'carro' && FIN(v) >= h ? cajaRuta(v) : '';
       return lejos + sig + auto + hor + (en ? hoyL + man : pen + man);
     },
     plan(v) {
@@ -136,12 +150,14 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
 <h2>Día ${dif(v.f, U.dia) + 1} <small>${esc(dia(U.dia) + delDia(v, U.dia))}</small><button data-form="ev" data-tipo="act" data-f="${U.dia}">Agregar</button></h2><div class="caja">${del.map(filaEv).join('') || vac('Día libre. Agrega algo o trae una idea.')}${du && du.f !== U.dia ? `<button class="duer" data-ver="${esc(du.id)}">${ic('hotel')}<span>Dormimos en ${esc(du.n)}</span></button>` : ''}</div>
 ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e => fila2(e, dia(e.f), pon(e))).join('')}</div>` : ''}<h2>Ideas sin día <button data-form="ev" data-tipo="act">Agregar</button></h2><div class="caja">${ideas.map(e => fila2(e, sitio(e), pon(e))).join('') || vac('Lugares que quieren ver, sin fecha todavía.')}</div>`;
     },
-    rsv() {
+    rsv() { // solo lo reservado, como boletas en orden de fecha
       const r = de('ev').filter(esRes).sort(ord);
-      return [['Transporte', ['vuelo', 'transporte']], ['Dónde dormir', ['hotel']], ['Comidas y entradas', ['comida', 'entrada', 'act']]].map(([t, k]) => {
-        const x = r.filter(e => k.includes(e.tipo));
-        return x.length ? `<h2>${t}</h2><div class="caja">${x.map(e => `<div class="fila">${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${e.f ? esc(e.f2 ? cor(e.f) + ' al ' + cor(e.f2) : (e.vn ? lee(e.vn) + ' · ' : '') + dia(e.f) + (e.h ? ', ' + e.h : '')) : 'Sin fecha'}</small></button>${verImg(e) || (e.cod ? cop(e.cod) : '')}</div>`).join('')}</div>` : '';
-      }).join('') || invita('Sin reservas', 'Vuelos, hoteles, traslados, mesas y entradas.');
+      const dato = (t, x) => (x ? `<span><small>${t}</small><b>${esc(x)}</b></span>` : '');
+      return `<div class="boletas">${r.map(e => {
+        const im = imgs(e.id), k = TIPO[e.tipo] ? e.tipo : 'act';
+        const lado = im.length ? `<button class="qr" data-img="${esc(e.id)}" aria-label="Ver imagen de ${esc(e.n)}"><img src="${im[0].d}" alt=""></button>` : '';
+        return `<article class="boleta"><div class="papel"><button class="cara" data-ver="${esc(e.id)}"><span class="franja ${k}">${ic(k)}<b>${TIPO[k]}</b>${e.vn ? `<em>${esc(lee(e.vn))}</em>` : ''}</span><strong>${esc(e.n)}</strong><span class="datos">${dato(e.tipo === 'hotel' ? 'Entrada' : 'Día', e.f ? (e.tipo === 'hotel' ? cor(e.f) : dia(e.f)) : 'Por definir')}${dato('Salida', e.f2 && cor(e.f2))}${dato('Hora', e.h)}${e.f2 ? dato('Noches', String(Math.max(1, dif(e.f, e.f2)))) : ''}</span></button><div class="talon">${lado}<span class="clave"><small>${e.cod ? 'Código' : im.length ? 'Confirmación' : 'Estado'}</small><b>${esc(e.cod || (im.length ? (im.length > 1 ? im.length + ' imágenes' : 'Imagen') : 'Reservado'))}</b></span>${e.cod ? cop(e.cod) : ''}${pin(e)}</div></div></article>`;
+      }).join('')}</div>` + (r.length ? '' : `<section class="caja sig"><h3>Sin reservas todavía</h3><p>Aquí sale lo que marques como Reservado en vuelos, estadía y actividades.</p><div class="acts"><button class="bt n" data-tab="plan">Ir al Plan</button></div></section>`);
     },
     mal(v) {
       const x = de('').filter(i => U.q === 'Todo' || (i.q || 'Ambos') === U.q).sort((a, b) => !!a.ok - !!b.ok || (a.at || 0) - (b.at || 0)), k = x.filter(i => i.ok).length;
@@ -170,7 +186,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       barra.innerHTML = [['res', 'Resumen', 'res'], ['plan', 'Plan', 'plan'], 0, ['rsv', 'Reservas', 'entrada'], ['mal', 'Maleta', 'maleta']].map(t => t ? `<button data-tab="${t[0]}"${U.tab === t[0] ? ' aria-current="page"' : ''}>${ic(t[2])}${t[1]}</button>` : `<button class="mas" data-mas aria-label="Agregar">${ic('mas')}</button>`).join('');
       const di = $('vDias');
       if (di) { di.scrollLeft = sl; const s = di.querySelector('[aria-pressed=true]'); if (s) { const l = s.offsetLeft - di.offsetLeft; if (l < sl + 16 || l + 60 > sl + di.clientWidth) di.scrollLeft = l - 120; } }
-      if (document.body.dataset.sec === 'viajes') refresca(v);
+      if (document.body.dataset.sec === 'viajes') { refresca(v); refrescaRuta(v); }
     }
     if (arriba) { scrollTo(0, 0); $('app').scrollTop = 0; }
   }
@@ -189,44 +205,53 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   function ver(id) {
     const e = S.items.get(id); if (!e) return;
     const im = imgs(id);
-    muestra(tit(e.n) + (im.length ? `<div class="minis">${im.map((x, i) => `<button data-img="${esc(id)}" data-n="${i}" aria-label="Ver imagen ${i + 1}"><img src="${x.d}" alt=""></button>`).join('')}</div>` : '') + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${hayMapa(e) ? `<div class="acts">${mapas(e)}</div>` : ''}<div class="acts">${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
+    muestra(tit(e.n) + (im.length ? `<div class="minis">${im.map((x, i) => `<button data-img="${esc(id)}" data-n="${i}" aria-label="Ver imagen ${i + 1}"><img src="${x.d}" alt=""></button>`).join('')}</div>` : '') + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<button class="rsvd" data-res="${esc(id)}" aria-pressed="${esRes(e)}"><i>${ic('chk')}</i>Reservado</button><dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${hayMapa(e) ? `<div class="acts">${mapas(e)}</div>` : ''}<div class="acts">${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
   }
   const inp = (k, l, v, x = '', c = '') => `<label class="${c}">${l}<input id="vf-${k}" name="${k}" value="${esc(v)}" ${x}></label>`;
   const sel = (k, l, v, o, c = 'mitad') => `<label class="${c}">${l}<select id="vf-${k}" name="${k}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   const nombre = (l, v) => inp('n', l, v, 'required autocomplete="off"'), qs = QUIEN.map(q => [q, q]);
+  const SUBIR = o => `<label class="rsvd"><input type="checkbox" class="marca"${esRes(o) ? ' checked' : ''}><i>${ic('chk')}</i>Reservado</label><div class="subir"><span>Captura o código QR</span><div class="minis"></div><label class="cop"><input type="file" accept="image/*" multiple>Subir imagen</label><p role="status"></p></div>`;
   const campos = {
-    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${inp('vn', 'Número de vuelo', lee(o.vn), 'autocomplete="off" autocapitalize="characters" placeholder="AV 46"')}<div class="subir"><span id="vImT">Captura o código QR</span><div class="minis" id="vMin"></div><label class="cop"><input type="file" id="vArch" accept="image/*" multiple aria-describedby="vImE">Subir imagen</label><p id="vImE" role="status"></p></div>${inp('f2', 'Día de salida del hotel', o.f2, 'type="date" ' + lim)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" id="vSitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details><details class="pega" id="vCodD"${o.cod || o.url ? ' open' : ''}><summary>Escribir código o enlace</summary><div class="dosc">${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}</div></details><label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
+    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).filter(([k]) => ['comida', 'entrada', 'act'].includes(k) || k === o.tipo).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${SUBIR(o)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details><details class="pega" id="vCodD"${o.cod || o.url ? ' open' : ''}><summary>Escribir código o enlace</summary><div class="dosc">${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}</div></details><label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
     pend: o => nombre('Qué falta', o.n) + inp('f', 'Para cuándo', o.f, 'type="date"', 'mitad') + sel('q', 'Quién', o.q || 'Ambos', qs),
     mano: o => nombre('Qué es', o.n) + inp('d', 'Dato', o.d, 'required autocomplete="off"'),
     items: o => nombre('Qué llevar', o.n) + sel('q', 'De quién', o.q || (U.q === 'Todo' ? 'Ambos' : U.q), qs) + sel('k', 'Categoría', o.id ? catOf(o) : 'Ropa', CATS.map(k => [k, k])),
-    viajes: o => `<div class="lugar"><label>¿A dónde van?<input id="vf-lug" name="lug" value="${esc(o.lug || '')}" ${o.id ? '' : 'required '}autocomplete="off" placeholder="Escribe una ciudad"></label><ul id="vSug" class="sug"></ul></div>${o.id ? nombre('Nombre del viaje', o.n) : ''}${inp('f', 'Fecha de inicio', o.f, 'type="date" required', 'mitad')}${inp('fin', 'Fecha de final', o.fin, 'type="date" required', 'mitad')}<p id="vTmp" role="status"></p><fieldset class="tipos dos" aria-label="Medio de transporte"><legend>¿En qué van?</legend>${[['avion', 'vuelo', 'Avión'], ['carro', 'transporte', 'Carro']].map(([k, i, t]) => `<label><input type="radio" name="tr" value="${k}"${o.tr === k ? ' checked' : ''}>${ic(i)}${t}</label>`).join('')}</fieldset><div id="vVuelos"></div>${sel('clima', '¿Qué clima hace?', o.clima || 'intermedio', Object.entries(CLIMA), '')}<p class="fuente">Lugares y clima de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y GeoNames</p>`,
+    viajes: o => `<div class="lugar"><label>¿A dónde van?<input id="vf-lug" name="lug" value="${esc(o.lug || '')}" ${o.id ? '' : 'required '}autocomplete="off" placeholder="Escribe una ciudad"></label><ul id="vSug" class="sug"></ul></div>${o.id ? nombre('Nombre del viaje', o.n) : ''}${inp('f', 'Fecha de inicio', o.f, 'type="date" required', 'mitad')}${inp('fin', 'Fecha de final', o.fin, 'type="date" required', 'mitad')}<p id="vTmp" role="status"></p>${sel('clima', '¿Qué clima hace?', o.clima || 'intermedio', Object.entries(CLIMA), '')}<h3 id="vSecT">Transporte</h3><fieldset class="tipos dos" aria-label="Transporte">${[['avion', 'vuelo', 'Vuelo'], ['carro', 'transporte', 'Carro']].map(([k, i, t]) => `<label><input type="radio" name="tr" value="${k}"${o.tr === k ? ' checked' : ''}>${ic(i)}${t}</label>`).join('')}</fieldset><fieldset class="tarjs" id="vVuelos" aria-label="Vuelos"></fieldset><div class="lugar" id="vCarro"><label>Salen de<input id="vf-sal" value="${esc((o.sal || BOGOTA).lug)}" autocomplete="off"></label><ul class="sug" id="vSug2"></ul><p class="sitio" id="vMan" role="status"></p></div><h3 id="vSecE">Estadía</h3><fieldset class="tarjs" id="vEst" aria-label="Estadía"></fieldset><p class="fuente">Lugares y clima de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y GeoNames. Rutas y sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">corregir el mapa</a></p>`,
   };
   const NOM = { ev: 'Agregar al viaje', pend: 'Pendiente', mano: 'Dato a la mano', items: 'Para la maleta', viajes: 'Nuevo viaje' };
 
   function form(c, id, pre = {}) {
     const o = id ? { ...S[c === 'viajes' ? 'viajes' : 'items'].get(id) } : pre; if (id && !o.id) return;
+    if (c === 'ev' && DE_VIAJE.includes(o.tipo)) return form('viajes', U.v, id ? { abre: id } : { sec: o.tipo === 'hotel' ? 'es' : 'tr' });
     const del = id ? `<button type="button" class="bt d" id="vDel">${c === 'viajes' ? 'Borrar viaje' : 'Eliminar'}</button>` : '';
-    muestra(tit(id ? 'Editar' : NOM[c]) + `<form id="vF">${campos[c](o)}<div class="acts">${del}<button class="bt n">Guardar</button></div></form>`);
+    muestra(tit(!id ? NOM[c] : c === 'viajes' ? 'Editar viaje' : 'Editar') + `<form id="vF">${campos[c](o)}<div class="acts">${del}<button class="bt n">Guardar</button></div></form>`);
     const f = $('vF'), E = f.elements;
-    if (c === 'viajes') return formViaje(f, E, o);
+    if (c === 'viajes') return formViaje(f, E, o, pre);
     if (id) $('vDel').onclick = async () => { cierra(); const its = [S.items.get(id), ...(c === 'ev' ? imgs(id) : [])].map(i => ({ ...i })); if (!(await Promise.all(its.map(i => borrar('items', i.id)))).includes(false)) toast(o.n + ' eliminado', () => { for (const { id: k, ...i } of its) guardar('items', k, i); }); };
-    if (c === 'ev') { const aj = () => { const h = E.tipo.value === 'hotel'; E.f2.closest('label').hidden = !h; E.f2.disabled = !h; if (h && E.f.value) E.f2.min = suma(E.f.value, 1); const w = E.tipo.value === 'vuelo'; E.vn.closest('label').hidden = !w; E.vn.disabled = !w; }; aj(); f.onchange = aj; E.vn.oninput = () => E.vn.setCustomValidity(''); E.gm.oninput = () => E.gm.setCustomValidity(''); const eligio = buscador(f, E, o); f.querySelector('.bt.n').onclick = () => { if (!E.vn.disabled) valeVuelo(E.vn); E.gm.setCustomValidity(!E.gm.value.trim() || MAPS.test(E.gm.value) ? '' : 'Pega un enlace de Google Maps'); if (!E.gm.validity.valid) E.gm.closest('details').open = true; if (!E.url.validity.valid) $('vCodD').open = true; };
-      f.eligio = eligio; f.imagenes = subidor(o); }
+    if (c === 'ev') { E.gm.oninput = () => E.gm.setCustomValidity(''); f.querySelector('.bt.n').onclick = () => { valeMapa(E.gm); abreMalos(f); }; f.eligio = buscador(f, E, o, V); f.imagenes = subidor(o, f); }
     f.onsubmit = async e => {
       e.preventDefault(); const r = Object.fromEntries(new FormData(f)); r.n = r.n.trim(); if (!r.n) return;
-      if (c === 'ev') { if (r.tipo !== 'hotel') r.f2 = ''; r.vn = r.tipo === 'vuelo' ? junta(r.vn) : ''; r.gm = r.gm.match(MAPS)?.[0] || ''; const x = f.eligio(); r.sn = x?.sn || ''; r.slat = x?.slat ?? null; r.slon = x?.slon ?? null; }
+      if (c === 'ev') { r.gm = r.gm.match(MAPS)?.[0] || ''; Object.assign(r, f.eligio()); }
       if (c === 'ev' && r.f) U.dia = r.f;
       let guardaImg = null;
-      if (c === 'ev') { const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true; guardaImg = await f.imagenes(); if ($('vF') !== f || !hoja.open) return; }
+      if (c === 'ev') { const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true; guardaImg = await f.imagenes(); r.res = guardaImg.res; if ($('vF') !== f || !hoja.open) return; }
       cierra();
-      const k = id || nid(); guardaImg?.(k);
+      const k = id || nid(); guardaImg?.guarda(k, U.v);
       if (id) cambia('items', id, r); else guardar('items', k, { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
     };
   }
 
+  const valeMapa = c => c.setCustomValidity(!c.value.trim() || MAPS.test(c.value) ? '' : 'Pega un enlace de Google Maps');
+  // Un campo con error dentro de algo plegado no se podría ver: se despliega.
+  const abreMalos = f => f.querySelectorAll('input').forEach(i => { if (i.willValidate && !i.validity.valid) for (let d = i.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
+
   // Capturas y códigos QR: se preparan al elegirlos y se guardan o quitan solo al tocar Guardar.
-  function subidor(o) {
-    const viejas = o.id ? imgs(o.id) : [], quedan = viejas.map(x => ({ id: x.id, d: x.d })), v = U.v, caja = $('vMin'), aviso = $('vImE'), arch = $('vArch');
+  function subidor(o, raiz) {
+    const viejas = o.id ? imgs(o.id) : [], quedan = viejas.map(x => ({ id: x.id, d: x.d })), caja = raiz.querySelector('.subir .minis'), aviso = raiz.querySelector('.subir p'), arch = raiz.querySelector('.subir input');
+    // Al poner una imagen, un código o un enlace se marca solo como reservado, salvo que ya lo hayan tocado.
+    const marca = raiz.querySelector('.marca'); let tocada = typeof o.res === 'boolean' && !o.res; marca.onchange = () => { tocada = true; };
+    const reserva = () => { if (!tocada) marca.checked = true; };
+    raiz.addEventListener('input', e => { if (['cod', 'url', 'vn'].includes(e.target.dataset.c || e.target.name) && e.target.value.trim()) reserva(); });
     let turno = Promise.resolve();
     const pon = () => { caja.innerHTML = quedan.map((x, i) => `<span><img src="${x.d}" alt="Imagen ${i + 1}"><button type="button" data-quita="${i}" aria-label="Quitar imagen ${i + 1}">×</button></span>`).join(''); };
     caja.onclick = e => { const b = e.target.closest('[data-quita]'); if (b) { quedan.splice(+b.dataset.quita, 1); pon(); } };
@@ -234,12 +259,12 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       e.stopPropagation(); const l = [...arch.files]; arch.value = ''; if (!l.length) return;
       aviso.textContent = 'Preparando…';
       turno = turno.then(async () => {
-        let mal = 0; for (const a of l) { try { quedan.push({ d: await comprime(a), at: Date.now() + quedan.length }); pon(); } catch (err) { mal++; } }
+        let mal = 0; for (const a of l) { try { quedan.push({ d: await comprime(a), at: Date.now() + quedan.length }); pon(); reserva(); } catch (err) { mal++; } }
         aviso.textContent = mal ? 'No pude leer esa imagen. Prueba con una captura.' : '';
       });
     };
     pon();
-    return async () => { await turno; return de => { for (const x of viejas) if (!quedan.some(q => q.id === x.id)) borrar('items', x.id); for (const x of quedan) if (!x.id) guardar('items', nid(), { v, tp: 'img', de, d: x.d, at: x.at }); }; };
+    return async () => { await turno; return { n: quedan.length, res: marca.checked, cambio: tocada, guarda: (de, v) => { for (const x of viejas) if (!quedan.some(q => q.id === x.id)) borrar('items', x.id); for (const x of quedan) if (!x.id) guardar('items', nid(), { v, tp: 'img', de, d: x.d, at: x.at }); } }; };
   }
   // Imagen a pantalla completa. Un toque la acerca y otro la devuelve.
   const visor = document.createElement('dialog'); visor.id = 'vVisor'; visor.className = 'vj'; visor.setAttribute('aria-label', 'Imagen de la reserva'); document.body.append(visor);
@@ -256,20 +281,20 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   };
 
   // Sugiere sitios reales al escribir el nombre o el sitio. Al elegir uno se llena la dirección.
-  function buscador(f, E, o) {
+  function buscador(f, E, o, donde) {
     let sitio = o.sn ? { sn: o.sn, slat: o.slat, slon: o.slon } : null, t = 0, ac = null, hallados = [];
-    const vivo = () => $('vF') === f, cerca = V(), listas = [...f.querySelectorAll('.sug')];
-    const dice = x => { if (vivo()) $('vSitio').textContent = x; };
+    const vivo = () => f.isConnected, listas = [...f.querySelectorAll('.sug')];
+    const dice = x => { if (vivo()) f.querySelector('.sitio').textContent = x; };
     const cuenta2 = () => dice(sitio ? 'En el mapa: ' + sitio.sn : '');
     const limpia = () => { hallados = []; listas.forEach(l => { l.innerHTML = ''; }); };
     const pon = (c, l, q, pie) => { if (!vivo()) return; limpia(); hallados = l; listas.find(x => x.dataset.de === c).innerHTML = l.map((x, i) => `<li><button type="button" data-i="${i}"><b>${esc(x.sn)}</b><small>${esc(x.dir)}</small></button></li>`).join('') + (pie ? `<li><button type="button" class="mas2" data-busca="${esc(q)}">${pie}</button></li>` : ''); };
     const escribe = c => () => {
       if (c === 'lugar') { sitio = null; cuenta2(); }
       clearTimeout(t); ac?.abort(); limpia(); const q = E[c].value.trim();
-      if (q.length < 4 || (c === 'n' && (E.tipo.value === 'vuelo' || sitio))) return;
+      if (q.length < 4 || (c === 'n' && sitio)) return;
       t = setTimeout(async () => {
         const yo = ac = new AbortController(), otra = `Buscar “${esc(q)}”`;
-        try { const l = await sugiere(q, cerca, yo.signal); if (!yo.signal.aborted) pon(c, l, q, l.length ? '' : otra); }
+        try { const l = await sugiere(q, donde(), yo.signal); if (!yo.signal.aborted) pon(c, l, q, l.length ? '' : otra); }
         catch (e) { if (!yo.signal.aborted && navigator.onLine) pon(c, [], q, otra); }
       }, 600);
     };
@@ -280,7 +305,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
         const b = e.target.closest('button'); if (!b) return; const c = l.dataset.de;
         if (b.dataset.busca != null) {
           const q = b.dataset.busca; b.disabled = true; b.textContent = 'Buscando…';
-          let r = []; try { r = await busca(q, cerca); } catch (err) { /* sin servicio: queda el texto */ }
+          let r = []; try { r = await busca(q, donde()); } catch (err) { /* sin servicio: queda el texto */ }
           if (!vivo() || E[c].value.trim() !== q) return;
           pon(c, r, q, ''); if (!r.length) dice('No lo encontré. En el mapa se buscará por el texto.'); return;
         }
@@ -290,10 +315,50 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       };
     });
     cuenta2();
-    return () => { clearTimeout(t); ac?.abort(); return sitio; };
+    return () => { clearTimeout(t); ac?.abort(); return { sn: sitio?.sn || '', slat: sitio?.slat ?? null, slon: sitio?.slon ?? null }; };
   }
 
-  function formViaje(f, E, o) {
+  // Un vuelo o un hospedaje dentro del viaje. Es la misma reserva que se ve en el Plan y en Reservas.
+  function tarjeta(x, abierta, donde) {
+    const vuelo = x.tipo === 'vuelo', el = document.createElement('details'); el.className = 'tarj'; el.open = abierta;
+    const c = (k, l, v, a = '', w = 'todo') => `<label class="${w}">${l}<input data-c="${k}" value="${esc(v)}" ${a}></label>`;
+    const mas = c('cod', 'Código de reserva', x.cod, 'autocomplete="off" autocapitalize="characters"') + c('url', 'Enlace a la confirmación', x.url, 'type="url" placeholder="https://"');
+    const nota = `<label class="todo">Nota<textarea data-c="nota">${esc(x.nota)}</textarea></label>`;
+    el.innerHTML = `<summary><span><b></b><small></small></span></summary><div class="dentro">${vuelo
+      ? c('vn', 'Número', lee(x.vn), 'placeholder="AV 46" autocomplete="off" autocapitalize="characters"', '') + c('h', 'Hora', x.h, 'type="time"', '') + c('f', 'Día', x.f, 'type="date"') + SUBIR(x)
+      : `<div class="lugar">${c('n', 'Nombre', x.n, 'autocomplete="off" placeholder="Hotel, apartamento, casa"')}<ul class="sug" data-de="n"></ul></div>` + c('f', 'Entrada', x.f, 'type="date"', '') + c('f2', 'Salida', x.f2, 'type="date"', '') + `<div class="lugar">${c('lugar', 'Dirección', x.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" role="status"></p></div>` + SUBIR(x)}
+<details class="pega"${x.cod || x.url || x.nota || x.gm ? ' open' : ''}><summary>Código, enlace o nota</summary><div class="dosc">${vuelo ? c('n', 'Nombre', x.n, 'autocomplete="off"') + c('lugar', 'Aeropuerto', x.lugar, 'autocomplete="off"') : ''}${mas}${vuelo ? '' : c('gm', 'Enlace de Google Maps', x.gm, 'inputmode="url" autocomplete="off"')}${nota}</div></details><button type="button" class="quita">Quitar ${vuelo ? 'vuelo' : 'hospedaje'}</button></div>`;
+    const I = Object.fromEntries([...el.querySelectorAll('[data-c]')].map(i => [i.dataset.c, i]));
+    const t = { x, el, I, fuera: false };
+    const rotulo = () => {
+      el.querySelector('summary b').textContent = I.n.value.trim() || (vuelo ? 'Vuelo' : 'Hospedaje');
+      const a = I.f.value, b = I.f2?.value;
+      el.querySelector('summary small').textContent = vuelo ? [lee(junta(I.vn.value)), a && dia(a) + (I.h.value ? ', ' + I.h.value : '')].filter(Boolean).join(' · ') : a ? cor(a) + (b ? ' al ' + cor(b) : '') : '';
+      if (I.f2) I.f2.min = a ? suma(a, 1) : '';
+    };
+    el.addEventListener('input', e => { if (e.target.dataset.c) e.target.setCustomValidity(''); });
+    el.addEventListener('change', rotulo); el.addEventListener('toggle', rotulo); rotulo();
+    const eligio = vuelo ? null : buscador(el, I, x, donde), imagenes = subidor(x, el);
+    t.pon = (k, v) => { I[k].value = v; rotulo(); };
+    t.valida = () => { if (vuelo) valeVuelo(I.vn); else valeMapa(I.gm); };
+    el.querySelector('.quita').onclick = () => { t.fuera = true; el.remove(); };
+    t.guarda = async v => {
+      const r = Object.fromEntries(Object.entries(I).map(([k, i]) => [k, i.value.trim()])), im = await imagenes();
+      if (vuelo) r.vn = junta(r.vn); else { r.gm = r.gm.match(MAPS)?.[0] || ''; Object.assign(r, eligio()); }
+      const algo = im.n || ['cod', 'url', 'nota', 'lugar', ...(vuelo ? ['vn', 'h'] : ['n'])].some(k => r[k]);
+      r.n = r.n || (vuelo ? 'Vuelo' : 'Hospedaje');
+      r.res = im.res;
+      if (x.id) {
+        const a = S.items.get(x.id); if (!a) return;
+        const p = Object.fromEntries(Object.entries(r).filter(([k, y]) => (k === 'res' ? esRes(a) !== y || (!!im.cambio && a.res !== y) : (a[k] ?? '') !== (y ?? ''))));
+        if (Object.keys(p).length) await cambia('items', x.id, p);
+        im.guarda(x.id, v);
+      } else if (algo) { const id = nid(); await guardar('items', id, { v, tp: 'ev', tipo: x.tipo, ...r, at: Date.now() }); im.guarda(id, v); }
+    };
+    return t;
+  }
+
+  function formViaje(f, E, o, pre) {
     let lugar = o.lat != null ? { lug: o.lug, pais: o.pais, zona: o.zona || '', lat: o.lat, lon: o.lon } : null, cl = null, clave = '', espera = null, t = 0, ac = null, manual = !lugar && !!o.id;
     const dice = x => { if ($('vF') === f) $('vTmp').textContent = x; };
     const modo = m => { manual = m; if ($('vF') === f) E.clima.closest('label').hidden = !m; };
@@ -310,7 +375,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
         .catch(() => { if (k !== clave) return; clave = ''; dice('No pude ver el clima ahora. Lo busco después.'); });
     }
     E.lug.oninput = () => {
-      lugar = null; cl = null; clave = ''; hallados = []; dice(''); modo(false); clearTimeout(t); ac?.abort(); const q = E.lug.value.trim();
+      lugar = null; cl = null; clave = ''; diceR(''); hallados = []; dice(''); modo(false); clearTimeout(t); ac?.abort(); const q = E.lug.value.trim();
       sug([]); if (q.length < 2) return;
       t = setTimeout(async () => {
         const yo = ac = new AbortController();
@@ -318,45 +383,67 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
         catch (e) { if (yo.signal.aborted) return; modo(true); dice('No pude buscar el lugar. Elige el clima.'); }
       }, 300);
     };
-    // Los vuelos son las mismas reservas de tipo vuelo: aquí solo se ponen número, día y hora.
-    const nuevo = (n, f2) => ({ n, f: f2, h: '', vn: '', de: f2 });
-    const vuelos = o.id ? [...S.items.values()].filter(i => i.v === o.id && i.tp === 'ev' && i.tipo === 'vuelo').sort(ord).map(i => ({ ...i })) : [];
-    if (!vuelos.length) vuelos.push(nuevo('Vuelo de ida', o.f || ''), nuevo('Vuelo de regreso', o.fin || ''));
-    const caja = $('vVuelos');
-    const pintaVuelos = () => {
-      const si = E.tr.value === 'avion'; caja.hidden = !si;
-      caja.innerHTML = si ? vuelos.map((x, i) => `<div class="vuelta" role="group" aria-label="${esc(x.n)}"><b>${esc(x.n)}</b><label>Número<input data-c="vn" data-i="${i}" value="${esc(lee(x.vn))}" placeholder="AV 46" autocomplete="off" autocapitalize="characters"></label><label>Hora<input type="time" data-c="h" data-i="${i}" value="${esc(x.h)}"></label><label class="todo">Día<input type="date" data-c="f" data-i="${i}" value="${esc(x.f)}"></label></div>`).join('') + '<button type="button" class="cop" id="vOtro">Agregar otro vuelo</button>' : '';
-      if (si) $('vOtro').onclick = () => { vuelos.push(nuevo('Vuelo ' + (vuelos.length + 1), '')); pintaVuelos(); };
+    // Transporte y estadía
+    const donde = () => lugar || V(), grupo = tipo => (o.id ? [...S.items.values()].filter(i => i.v === o.id && i.tp === 'ev' && i.tipo === tipo).sort(ord) : []);
+    const arma = (caja, tipo, hay, texto, otra) => {
+      const l = hay.map(x => tarjeta({ ...x }, x.id === pre.abre, donde)), b = document.createElement('button'); b.type = 'button'; b.className = 'cop'; b.textContent = texto;
+      const suma1 = (x, ab) => { const t = tarjeta({ tipo, ...x }, ab, donde); l.push(t); b.before(t.el); return t; };
+      caja.append(...l.map(t => t.el), b); b.onclick = () => suma1(otra(l.filter(t => !t.fuera)), true); return { l, suma1 };
     };
-    caja.oninput = e => { const { c, i } = e.target.dataset; if (!c) return; if (c === 'vn') e.target.setCustomValidity(''); vuelos[i][c] = c === 'vn' ? junta(e.target.value) : e.target.value; if (c === 'f') vuelos[i].de = null; };
-    const mueve = () => { // los vuelos nuevos siguen las fechas del viaje mientras nadie les cambie el día
-      vuelos.forEach((x, i) => { if (x.id || x.de == null) return; const d = x.n === 'Vuelo de ida' ? E.f.value : x.n === 'Vuelo de regreso' ? E.fin.value : ''; x.f = x.de = d; const c = caja.querySelector(`[data-c=f][data-i="${i}"]`); if (c) c.value = d; });
+    const vs = grupo('vuelo'), pasoV = pre.abre && vs.some(x => x.id === pre.abre);
+    if (!E.tr.value && vs.length) E.tr.value = 'avion';
+    const vu = arma($('vVuelos'), 'vuelo', vs, 'Agregar otro vuelo', l => (l.length === 1 ? { n: 'Vuelo de regreso', f: E.fin.value } : { n: 'Vuelo ' + (l.length + 1) }));
+    if (!vs.length) { vu.ida = vu.suma1({ n: 'Vuelo de ida', f: o.f }, true); vu.vuelta = vu.suma1({ n: 'Vuelo de regreso', f: o.fin }, false); }
+    const es = arma($('vEst'), 'hotel', grupo('hotel'), 'Agregar hospedaje', l => ({ f: l.at(-1)?.I.f2.value || E.f.value, f2: l.length && l.at(-1).I.f2.value === E.fin.value ? '' : E.fin.value }));
+    let fuerza = pasoV && E.tr.value !== 'avion', fant = [E.f.value, E.fin.value];
+    const mueve = () => { // lo que aún no se guarda sigue las fechas del viaje mientras nadie le cambie el día
+      const [a, b] = fant, x = E.f.value, y = E.fin.value; fant = [x, y];
+      if (vu.ida && vu.ida.I.f.value === a) vu.ida.pon('f', x); if (vu.vuelta && vu.vuelta.I.f.value === b) vu.vuelta.pon('f', y);
+      for (const t of es.l) if (!t.x.id) { if (t.I.f.value === a) t.pon('f', x); if (t.I.f2.value === b) t.pon('f2', y); }
     };
-    const guardaVuelos = id => Promise.all(vuelos.map(x => {
-      if (x.id) { const a = S.items.get(x.id); return a && ['vn', 'f', 'h'].some(k => (a[k] || '') !== (x[k] || '')) ? cambia('items', x.id, { vn: x.vn || '', f: x.f || '', h: x.h || '' }) : 0; }
-      return x.vn ? guardar('items', nid(), { v: id, tp: 'ev', tipo: 'vuelo', n: x.n, vn: x.vn, f: x.f, h: x.h, at: Date.now() }) : 0;
-    }));
-    f.querySelector('.bt.n').onclick = () => caja.querySelectorAll('[data-c=vn]').forEach(valeVuelo);
-    pintaVuelos();
+    let sal = o.sal || BOGOTA, man = o.man || null, esperaR = null, t2 = 0, ac2 = null, hall2 = [];
+    const diceR = x => { if ($('vF') === f) $('vMan').textContent = x; };
+    function pideRuta() {
+      if (E.tr.value !== 'carro') return;
+      if (!lugar || !sal) { diceR(E.lug.value.trim() ? 'Elige la ciudad de la lista para calcular el tiempo.' : ''); return; }
+      const k = claveRuta(sal, lugar), di = r => diceR(textoRuta(r) + (r.nada ? '' : ', sin tráfico ni paradas'));
+      if (man?.k === k) return di(man);
+      diceR('Calculando el tiempo…');
+      esperaR = manejo(sal, lugar).then(r => { if (!sal || !lugar || claveRuta(sal, lugar) !== k) return; man = r; di(r); }).catch(() => { if (sal && lugar && claveRuta(sal, lugar) === k) diceR('No pude calcular el tiempo ahora. Lo intento después.'); });
+    }
+    const Sa = $('vf-sal'), s2 = $('vSug2'), sug2 = l => { hall2 = l; s2.innerHTML = l.map((x, i) => `<li><button type="button" data-i="${i}"><b>${esc(x.lug)}</b> ${esc([x.zona, x.pais].filter(Boolean).join(', '))}</button></li>`).join(''); };
+    Sa.oninput = () => { sal = null; sug2([]); diceR(''); clearTimeout(t2); ac2?.abort(); const q = Sa.value.trim(); if (q.length < 2) return; t2 = setTimeout(async () => { const yo = ac2 = new AbortController(); try { const l = await buscaLugar(q, yo.signal); if (!yo.signal.aborted && f.isConnected) { sug2(l); if (!l.length) diceR('No encontré esa ciudad.'); } } catch (e) { if (!yo.signal.aborted) diceR('No pude buscar la ciudad.'); } }, 300); };
+    s2.onmousedown = e => e.preventDefault();
+    s2.onclick = e => { const b = e.target.closest('button'); if (!b) return; const { lug, pais, lat, lon } = hall2[+b.dataset.i]; sal = { lug, pais, lat, lon }; Sa.value = lug; sug2([]); Sa.blur(); pideRuta(); };
+    const conVuelos = () => E.tr.value === 'avion' || fuerza;
+    const pintaTr = () => { const a = $('vVuelos'); a.hidden = a.disabled = !conVuelos(); $('vCarro').hidden = E.tr.value !== 'carro'; pideRuta(); };
+    f.querySelector('.bt.n').onclick = () => { for (const t of [...(conVuelos() ? vu.l : []), ...es.l]) if (!t.fuera) t.valida(); abreMalos(f); };
+    pintaTr();
+    if (pre.sec === 'es' && !es.l.length) es.suma1({ f: o.f, f2: o.fin }, true);
+    const va = pre.abre ? [...vu.l, ...es.l].find(t => t.x.id === pre.abre)?.el : pre.sec ? $(pre.sec === 'es' ? 'vSecE' : 'vSecT') : null;
+    if (va) hoja.scrollTop += va.getBoundingClientRect().top - hoja.getBoundingClientRect().top - 16;
     const s = $('vSug');
     s.onmousedown = e => e.preventDefault(); // que el campo no pierda el foco antes del toque
-    s.onclick = e => { const b = e.target.closest('button'); if (!b) return; lugar = hallados[+b.dataset.i]; E.lug.value = lugar.lug; sug([]); modo(false); E.lug.blur(); pideClima(); };
-    f.onchange = e => { if (e.target === E.f || e.target === E.fin) { E.fin.min = E.f.value; mueve(); pideClima(); } if (e.target.name === 'tr') pintaVuelos(); };
+    s.onclick = e => { const b = e.target.closest('button'); if (!b) return; lugar = hallados[+b.dataset.i]; E.lug.value = lugar.lug; sug([]); modo(false); E.lug.blur(); pideClima(); pideRuta(); };
+    f.onchange = e => { if (e.target === E.f || e.target === E.fin) { E.fin.min = E.f.value; mueve(); pideClima(); } if (e.target.name === 'tr') { fuerza = false; pintaTr(); } };
     modo(manual); if (o.f) E.fin.min = o.f;
     if (o.cl && lugar) dice(`${o.cl.tipo === 'pronostico' ? 'Pronóstico' : 'Clima habitual'}: ${o.cl.min}° a ${o.cl.max}°.`);
     if (o.id) $('vDel').onclick = () => borraViaje(o.id);
     f.onsubmit = async e => {
       e.preventDefault(); const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true;
-      if (espera && !cl) await Promise.race([espera, new Promise(r => setTimeout(r, 4000))]);
+      const lim = new Promise(r => setTimeout(r, 4000)); await Promise.race([Promise.all([!cl && espera, E.tr.value === 'carro' && esperaR]), lim]);
       const id = o.id || nid(), a = S.viajes.get(id) || {}, txt = E.lug.value.trim(), ini = E.f.value, fin = E.fin.value;
       const igual = a.f === ini && FIN(a) === fin && a.lat === lugar?.lat && a.lon === lugar?.lon;
       const r = { ...a, n: E.n ? E.n.value.trim() || a.n : txt, f: ini, fin, lug: txt, tr: E.tr.value || '', at: a.at || Date.now() }; delete r.id;
       for (const k of ['pais', 'zona', 'lat', 'lon']) { if (lugar) r[k] = lugar[k]; else delete r[k]; }
       if (cl) { r.cl = cl; r.clima = tipoClima(cl); } else if (!igual) { delete r.cl; if (lugar) delete r.clima; }
       if (!lugar) { delete r.cl; r.clima = E.clima.value; }
-      buscando.delete(id); cierra();
+      if (r.tr === 'carro') { if (sal) r.sal = sal; if (man && lugar && sal && man.k === claveRuta(sal, lugar)) r.man = man; else delete r.man; }
+      const tarjs = [...(conVuelos() ? vu.l : []), ...es.l]; buscando.delete(id); buscando.delete('r' + id); cierra();
       if (!await guardar('viajes', id, r)) return;
-      if (r.tr === 'avion') await guardaVuelos(id);
+      await Promise.all(tarjs.filter(t => !t.fuera).map(t => t.guarda(id)));
+      const its = tarjs.filter(t => t.fuera && S.items.has(t.x.id)).flatMap(t => [S.items.get(t.x.id), ...imgs(t.x.id)]).map(i => ({ ...i }));
+      if (its.length && !(await Promise.all(its.map(i => borrar('items', i.id)))).includes(false)) toast((its.length > 1 ? 'Quitado del viaje' : its[0].n + ' quitado'), () => { for (const { id: k, ...i } of its) guardar('items', k, i); });
       if (!o.id) { U.v = id; U.tab = 'res'; U.q = 'Todo'; U.dia = ''; pinta(true); await completa(id, listaDe(r.clima)); }
       else if (r.clima && r.clima !== a.clima) await completa(id, ropaDe(r.clima));
     };
@@ -379,10 +466,11 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
     if ('x' in s) cierra();
     else if ('cop' in s) { try { await navigator.clipboard.writeText(s.cop); b.textContent = 'Copiado'; } catch (err) { b.textContent = 'No se pudo'; } setTimeout(() => { b.textContent = 'Copiar'; }, 1500); }
-    else if ('form' in s) form(s.form, s.id, { tipo: s.tipo, f: s.f });
+    else if ('form' in s) form(s.form, s.id, { tipo: s.tipo, f: s.f, sec: s.sec });
     else if ('img' in s) abreImg(s.img, +s.n || 0);
+    else if ('res' in s) { const o = S.items.get(s.res); if (o) { const v = !esRes(o); b.setAttribute('aria-pressed', v); cambia('items', s.res, { res: v }); } }
     else if ('ver' in s) ver(s.ver);
-    else if ('mas' in s) muestra(tit('Agregar') + `<div class="menu"><button data-form="ev" data-tipo="vuelo">${ic('entrada')}Reserva</button><button data-form="ev" data-tipo="act">${ic('act')}Actividad o idea</button><button data-form="items">${ic('maleta')}Para la maleta</button><button data-form="pend">${ic('chk')}Pendiente</button><button data-form="mano">${ic('mano')}Dato a la mano</button></div>`);
+    else if ('mas' in s) muestra(tit('Agregar') + `<div class="menu"><button data-form="ev" data-tipo="act">${ic('act')}Actividad o idea</button>${editaViaje('tr', ic('vuelo') + 'Transporte')}${editaViaje('es', ic('hotel') + 'Estadía')}<button data-form="items">${ic('maleta')}Para la maleta</button><button data-form="pend">${ic('chk')}Pendiente</button><button data-form="mano">${ic('mano')}Dato a la mano</button></div>`);
     else if ('ok' in s) { const o = S.items.get(s.ok); if (o) cambia('items', s.ok, { ok: !o.ok }); }
     else if ('mapa' in s) { const o = S.items.get(s.mapa); if (o) muestra(tit(o.sn || o.n) + (o.lugar ? `<p>${esc(o.lugar)}</p>` : '') + `<div class="acts">${mapas(o)}</div>`); }
     else if ('ruta' in s) muestra(tit('Ruta a ' + V().lug) + `<div class="acts">${ruta(V())}</div>`);

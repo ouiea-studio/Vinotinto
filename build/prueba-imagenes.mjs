@@ -13,12 +13,12 @@ const descifra = async (p, s) => { if (!await p.evaluate(() => !!window.jsQR)) a
 const A = await mk('a@test.co'); await A.waitForSelector('#dlgImp[open]'); await A.setInputFiles('#impFile', '/tmp/data/vinotinto-datos.json'); await A.waitForSelector('#dlgImp:not([open])', { state: 'attached' });
 const B = await mk('b@test.co');
 await A.goto(U + '#viajes'); await W(A, 1000); await A.click('#viajeLista .viaje'); await A.click('.meta button'); const f0 = await A.inputValue('#vf-f'), f = f0 >= D(0) ? f0 : D(3); await A.fill('#vf-f', f); await A.fill('#vf-fin', f); await A.click('#vF .n'); await W(A);
-await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await A.fill('#vf-n', 'Vuelo de ida'); await A.fill('#vf-f', f);
+await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await A.click('.tipos label >> nth=0'); await A.fill('#vf-n', 'Almuerzo'); await A.fill('#vf-f', f);
 ok('sin código a la vista', !await A.isVisible('#vf-cod') && await A.isVisible('text=Subir imagen'));
-await A.setInputFiles('#vArch', '/tmp/qr/mala.png'); await A.waitForFunction(() => /No pude/.test(document.getElementById('vImE').textContent)); ok('archivo dañado avisa', true);
-await A.setInputFiles('#vArch', ['/tmp/qr/captura.png', '/tmp/qr/foto2.jpg']); await A.waitForFunction(() => document.querySelectorAll('#vMin img').length === 2); await A.locator('.subir').scrollIntoViewIfNeeded(); await foto(A, 1);
+await A.setInputFiles('#vF .subir input', '/tmp/qr/mala.png'); await A.waitForFunction(() => /No pude/.test(document.querySelector('#vF .subir p').textContent)); ok('archivo dañado avisa', true);
+await A.setInputFiles('#vF .subir input', ['/tmp/qr/captura.png', '/tmp/qr/foto2.jpg']); await A.waitForFunction(() => document.querySelectorAll('#vF .subir .minis img').length === 2); await A.locator('.subir').scrollIntoViewIfNeeded(); await foto(A, 1);
 await A.click('#vF .n'); await W(A, 1200);
-await A.click('#vBar [data-tab=rsv]'); await foto(A, 2); await A.click('[data-img]'); await W(A, 300); await foto(A, 3);
+await A.click('#vBar [data-tab=rsv]'); await foto(A, 2); ok('boleta', await A.locator('.boleta').count() === 1); await A.click('[data-img]'); await W(A, 300); await foto(A, 3);
 const q1 = await descifra(A, '#vVisor .hojaI:nth-child(1) img'), q2 = await descifra(A, '#vVisor .hojaI:nth-child(2) img');
 ok('QR de la captura legible', /^M1PRUEBA/.test(q1.t || ''), JSON.stringify(q1).slice(0, 90)); ok('QR de la foto legible', q2.t === 'SEGUNDO-PASE-REGRESO', JSON.stringify(q2)); ok('caben en Firestore', q1.n < 700000 && q2.n < 700000);
 await A.click('#vVisor .hojaI >> nth=0'); ok('acercar', await A.evaluate(() => { const c = document.querySelector('.hojaI.cerca'); return c.scrollWidth > c.clientWidth * 2; })); await foto(A, 4); await A.click('#vVisor [data-x]');

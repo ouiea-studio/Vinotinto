@@ -109,10 +109,6 @@ body[data-viaje] .toast{position:absolute;bottom:calc(92px + env(safe-area-inset
 #vHoja h2 span:focus{outline:none}
 #vHoja .tipos.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
 #vHoja legend{font-size:13px;font-weight:600;padding:0;margin-bottom:4px}
-#vVuelos{display:grid;gap:12px}
-#vHoja .vuelta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border-top:1.5px solid #1a171433;padding-top:10px}
-#vHoja .vuelta b,#vHoja .vuelta .todo{grid-column:1/-1}
-#vOtro{justify-self:start}
 #vHoja .sug small{display:block;font-size:13px;color:var(--gris);overflow:hidden;text-overflow:ellipsis}
 #vHoja .sug b{overflow:hidden;text-overflow:ellipsis}#vHoja .sug .mas2{background:var(--mint);font-weight:700}
 #vHoja .lugar .sug button{padding-block:6px}
@@ -138,3 +134,52 @@ body[data-viaje] .toast{position:absolute;bottom:calc(92px + env(safe-area-inset
 #vVisor .cerca{overflow:auto}#vVisor .cerca img{width:250%;height:250%}
 #vVisor>button{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;text-align:center;background:var(--tinta);color:var(--crema);font-size:26px;border-radius:3px}
 #vVisor>p{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tinta);color:var(--crema);font-size:13px;font-weight:600;padding:6px 12px;border-radius:3px;white-space:nowrap}
+/* Editar viaje: Transporte y Estadía */
+#vHoja h3{font:800 19px/1.1 var(--bri);letter-spacing:-.02em;text-transform:none;color:var(--tinta);margin:8px 0 0;padding-top:16px;border-top:2px solid var(--tinta)}
+#vHoja .tarjs{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+#vHoja .tarjs>.cop{justify-self:start;height:44px;padding:0 14px}
+#vHoja .tarj{margin:0;border:2px solid var(--tinta);border-radius:3px;background:#fff}
+#vHoja .tarj>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 14px;cursor:pointer;color:var(--tinta)}
+#vHoja .tarj>summary::-webkit-details-marker{display:none}
+#vHoja .tarj>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--tinta);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}
+#vHoja .tarj[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+#vHoja .tarj>summary span{flex:1;min-width:0}
+#vHoja .tarj>summary b,#vHoja .tarj>summary small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vHoja .tarj>summary b{font-size:15px;font-weight:700}#vHoja .tarj>summary small{font-size:13px;font-weight:500;color:var(--gris)}#vHoja .tarj>summary small:empty{display:none}
+#vHoja .dentro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px 14px 12px}
+#vHoja .dentro>.todo,#vHoja .dentro>div,#vHoja .dentro>details,#vHoja .dentro>.quita{grid-column:1/-1}
+#vHoja .quita{justify-self:start;min-height:44px;color:#b83220;font-weight:700;font-size:14px}
+.vj .ruta{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:54px}
+.vj .ruta div{flex:1;min-width:0}.vj .ruta b,.vj .ruta small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vj .ruta b{font-size:15px;font-weight:600}.vj .ruta small{font-size:13px;color:var(--gris)}
+.vj h2+.ruta{margin-top:0}.vj .ruta+.caja{margin-top:12px}
+/* Reservado */
+.vj .rsvd{display:flex!important;align-items:center;gap:10px!important;min-height:44px;font-size:15px!important;font-weight:700!important;cursor:pointer;position:relative;width:max-content}
+.vj .rsvd i{width:28px;height:28px;flex:none;border:2px solid var(--tinta);border-radius:3px;display:grid;place-items:center;background:#fff}
+.vj .rsvd svg.i{width:17px;height:17px;stroke-width:3.6;opacity:0;color:var(--tinta)}
+#vHoja .rsvd input{position:absolute;inset:0;opacity:0;height:100%}
+.vj .rsvd :checked+i,.vj .rsvd[aria-pressed=true] i{background:var(--mus)}
+.vj .rsvd :checked+i svg,.vj .rsvd[aria-pressed=true] svg{opacity:1}
+.vj .rsvd:focus-within i{outline:3px solid var(--blue);outline-offset:2px}
+#vHoja .dentro>.rsvd{grid-column:1/-1}
+/* Reservas como boletas: franja de color, línea perforada y talón */
+.vj .boletas{display:grid;gap:18px;margin-top:16px}.vj .boletas:empty{display:none}
+.vj .boleta{--c:12px;--t:72px;filter:drop-shadow(4px 5px 0 var(--tinta))}
+.vj .papel{position:relative;background:var(--crema);color:var(--tinta);border:2.5px solid var(--tinta);border-radius:8px;overflow:hidden;
+ -webkit-mask:radial-gradient(circle var(--c) at -2px calc(100% - var(--t)),#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--c) at calc(100% + 2px) calc(100% - var(--t)),#0000 97%,#000) right/51% 100% no-repeat;
+ mask:radial-gradient(circle var(--c) at -2px calc(100% - var(--t)),#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--c) at calc(100% + 2px) calc(100% - var(--t)),#0000 97%,#000) right/51% 100% no-repeat;
+ -webkit-mask-clip:border-box;mask-clip:border-box;-webkit-mask-origin:border-box;mask-origin:border-box}
+.vj .papel::before,.vj .papel::after{content:"";position:absolute;z-index:1;width:27px;height:27px;box-sizing:border-box;border:2.5px solid var(--tinta);border-radius:50%;bottom:calc(var(--t) - 16px);pointer-events:none}
+.vj .papel::before{left:-18px}.vj .papel::after{right:-18px}
+.vj .cara{display:block;width:100%;padding-bottom:16px}
+.vj .franja{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-bottom:2.5px solid var(--tinta);background:var(--mint)}
+.vj .franja.vuelo{background:#9fb8f5}.vj .franja.hotel{background:var(--pink)}.vj .franja.comida{background:var(--coral)}.vj .franja.entrada{background:var(--mus)}
+.vj .franja svg{width:20px;height:20px}.vj .franja b{font-weight:700;font-size:14px}.vj .franja em{margin-left:auto;font:800 17px/1 var(--bri);letter-spacing:.02em}
+.vj .cara strong{display:block;font:800 25px/1.1 var(--bri);letter-spacing:-.03em;padding:14px 18px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vj .datos{display:flex;gap:22px;padding:0 18px}
+.vj .datos span{min-width:0}.vj .datos small,.vj .clave small{display:block;font-size:13px;line-height:1.3;color:var(--gris);font-weight:500}
+.vj .datos b{display:block;font-size:16px;font-weight:700;white-space:nowrap}
+.vj .talon{display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box;margin:0 18px;border-top:2.5px dashed var(--tinta)}
+.vj .talon .clave{flex:1;min-width:0}
+.vj .clave b{display:block;font:800 19px/1.15 var(--bri);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vj .qr{flex:none;width:50px;height:50px;border:2px solid var(--tinta);border-radius:3px;overflow:hidden;background:#fff}.vj .qr img{display:block;width:100%;height:100%;object-fit:cover}
