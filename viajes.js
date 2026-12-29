@@ -1,9 +1,10 @@
 // Viajes: cada viaje es un proyecto con resumen, plan por día, reservas y maleta.
 // Todo vive en las colecciones que ya existían: `viajes` y `items`.
 // En `items`, sin `tp` es una cosa de la maleta; con `tp` es 'ev' (reserva o actividad),
-// 'pend' (pendiente antes de salir) o 'mano' (dato a la mano).
+// 'pend' (pendiente antes de salir), 'mano' (dato a la mano) o 'img' (captura o QR; `de` es su reserva).
 import { buscaLugar, clima, tipoClima, hayPronostico, suma, dif } from './clima.js';
 import { sugiere, busca } from './sitios.js';
+import { comprime, esImagen } from './imagenes.js';
 
 export const CATS = ['Documentos', 'Ropa', 'Aseo', 'Extras'];
 export const catOf = i => (CATS.includes(i.k) ? i.k : 'Extras');
@@ -35,7 +36,9 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   const dia = s => fm(s, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/ de /g, ' ').replace(',', '');
   const cor = s => fm(s, { day: 'numeric', month: 'short' }).replace(' de ', ' ');
   const ord = (a, b) => ((a.f || '9') + (a.h || '99')).localeCompare((b.f || '9') + (b.h || '99'));
-  const esRes = e => e.tipo !== 'act' || e.cod;
+  const imgs = id => [...S.items.values()].filter(i => i.tp === 'img' && i.de === id && esImagen(i.d)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const esRes = e => e.tipo !== 'act' || e.cod || imgs(e.id).length;
+  const verImg = (e, c = 'cop') => { const n = imgs(e.id).length; return n ? `<button class="${c}" data-img="${esc(e.id)}" aria-label="Ver imagen de ${esc(e.n)}">${c === 'cop' ? 'Ver' : n > 1 ? `Ver ${n} imágenes` : 'Ver imagen'}</button>` : ''; };
   // Mapas: si el sitio se eligió de la lista lleva nombre y coordenadas; si no, se busca el texto en la ciudad del viaje.
   const MAPS = /https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|share\.google|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"<>]*/i;
   const ciudad = v => [v?.lug, v?.pais].filter(Boolean).join(', ');
@@ -108,7 +111,7 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
       const en = enViaje(v), h = hoy(), a = new Date(), hora = String(a.getHours()).padStart(2, '0') + ':' + String(a.getMinutes()).padStart(2, '0');
       const ev = de('ev').filter(e => e.f).sort(ord), s = ev.find(e => e.f + (e.h || '99') >= h + hora);
       const pe = de('pend').sort((x, y) => !!x.ok - !!y.ok || (x.f || '9').localeCompare(y.f || '9') || (x.at || 0) - (y.at || 0)), ma = de('mano').sort((x, y) => (x.at || 0) - (y.at || 0));
-      const sig = s ? `<section class="caja sig"><span class="q">Lo que sigue · ${s.f === h ? 'hoy' : esc(dia(s.f))}${s.h ? ', ' + esc(s.h) : ''}</span><h3>${esc(s.n)}</h3><p>${esc([lee(s.vn), s.lugar].filter(Boolean).join(' · '))}</p>${s.cod ? `<div class="cod"><span>${esc(s.cod)}</span>${cop(s.cod)}</div>` : ''}<div class="acts">${hayMapa(s) ? `<button class="bt" data-mapa="${esc(s.id)}">Ver en el mapa</button>` : ''}<button class="bt n" data-ver="${esc(s.id)}">Ver detalle</button></div></section>`
+      const sig = s ? `<section class="caja sig"><span class="q">Lo que sigue · ${s.f === h ? 'hoy' : esc(dia(s.f))}${s.h ? ', ' + esc(s.h) : ''}</span><h3>${esc(s.n)}</h3><p>${esc([lee(s.vn), s.lugar].filter(Boolean).join(' · '))}</p>${s.cod ? `<div class="cod"><span>${esc(s.cod)}</span>${cop(s.cod)}</div>` : ''}${imgs(s.id).length ? `<div class="acts">${verImg(s, 'bt')}</div>` : ''}<div class="acts">${hayMapa(s) ? `<button class="bt" data-mapa="${esc(s.id)}">Ver en el mapa</button>` : ''}<button class="bt n" data-ver="${esc(s.id)}">Ver detalle</button></div></section>`
         : ev.length ? '' : invita('Empieza por lo reservado', 'El vuelo o el hotel aparece solo en su día.');
       const hoyL = `<h2>Hoy <small>${esc(dia(h) + delDia(v, h))}</small></h2><div class="caja">${ev.filter(e => e.f === h).map(filaEv).join('') || vac('Día libre.')}</div>`;
       const pen = `<h2>Antes de salir ${pe.length ? `<small>${pe.filter(p => p.ok).length} de ${pe.length}</small>` : ''}<button data-form="pend">Agregar</button></h2><div class="caja">${pe.map(p => `<div class="fila${p.ok ? ' ok' : ''}">${chk(p)}<button class="t" data-form="pend" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${p.f ? esc(dia(p.f)) : 'Sin fecha'}</small></button><span class="q">${esc(p.q)}</span></div>`).join('') || vac('Nada pendiente en la casa.')}</div>`;
@@ -137,7 +140,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       const r = de('ev').filter(esRes).sort(ord);
       return [['Transporte', ['vuelo', 'transporte']], ['Dónde dormir', ['hotel']], ['Comidas y entradas', ['comida', 'entrada', 'act']]].map(([t, k]) => {
         const x = r.filter(e => k.includes(e.tipo));
-        return x.length ? `<h2>${t}</h2><div class="caja">${x.map(e => `<div class="fila">${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${e.f ? esc(e.f2 ? cor(e.f) + ' al ' + cor(e.f2) : (e.vn ? lee(e.vn) + ' · ' : '') + dia(e.f) + (e.h ? ', ' + e.h : '')) : 'Sin fecha'}</small></button>${e.cod ? cop(e.cod) : ''}</div>`).join('')}</div>` : '';
+        return x.length ? `<h2>${t}</h2><div class="caja">${x.map(e => `<div class="fila">${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${e.f ? esc(e.f2 ? cor(e.f) + ' al ' + cor(e.f2) : (e.vn ? lee(e.vn) + ' · ' : '') + dia(e.f) + (e.h ? ', ' + e.h : '')) : 'Sin fecha'}</small></button>${verImg(e) || (e.cod ? cop(e.cod) : '')}</div>`).join('')}</div>` : '';
       }).join('') || invita('Sin reservas', 'Vuelos, hoteles, traslados, mesas y entradas.');
     },
     mal(v) {
@@ -169,8 +172,14 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       if (di) { di.scrollLeft = sl; const s = di.querySelector('[aria-pressed=true]'); if (s) { const l = s.offsetLeft - di.offsetLeft; if (l < sl + 16 || l + 60 > sl + di.clientWidth) di.scrollLeft = l - 120; } }
       if (document.body.dataset.sec === 'viajes') refresca(v);
     }
-    if (arriba) scrollTo(0, 0);
+    if (arriba) { scrollTo(0, 0); $('app').scrollTop = 0; }
   }
+
+  // En iPhone, al cerrar el teclado la página puede quedar corrida. Dentro de un viaje solo se desliza
+  // #app, así que la página siempre vuelve a su sitio.
+  const endereza = () => { if (V() && !hoja.open && (scrollY || visualViewport?.offsetTop)) scrollTo(0, 0); };
+  hoja.addEventListener('close', () => { document.activeElement?.blur?.(); endereza(); setTimeout(endereza, 350); });
+  window.visualViewport?.addEventListener('resize', endereza);
 
   /* ---------- Hojas ---------- */
   let borra = null;
@@ -179,13 +188,14 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   const tit = t => `<h2><span id="vhT" tabindex="-1" autofocus>${esc(t)}</span><button type="button" data-x aria-label="Cerrar">×</button></h2>`;
   function ver(id) {
     const e = S.items.get(id); if (!e) return;
-    muestra(tit(e.n) + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${hayMapa(e) ? `<div class="acts">${mapas(e)}</div>` : ''}<div class="acts">${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
+    const im = imgs(id);
+    muestra(tit(e.n) + (im.length ? `<div class="minis">${im.map((x, i) => `<button data-img="${esc(id)}" data-n="${i}" aria-label="Ver imagen ${i + 1}"><img src="${x.d}" alt=""></button>`).join('')}</div>` : '') + (e.cod ? `<div class="cod">${`<span>${esc(e.cod)}</span>`}${cop(e.cod)}</div>` : '') + `<dl>${[['Tipo', TIPO[e.tipo]], ['Vuelo', lee(e.vn)], ['Cuándo', e.f ? dia(e.f) + (e.h ? ', ' + e.h : '') : 'Sin día'], ['Salida', e.f2 && dia(e.f2)], ['Lugar', e.lugar], ['Nota', e.nota]].filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${hayMapa(e) ? `<div class="acts">${mapas(e)}</div>` : ''}<div class="acts">${url(e.url) ? `<a class="bt" href="${esc(url(e.url))}" target="_blank" rel="noopener">Reserva</a>` : ''}<button class="bt n" data-form="ev" data-id="${esc(e.id)}">Editar</button></div>`);
   }
   const inp = (k, l, v, x = '', c = '') => `<label class="${c}">${l}<input id="vf-${k}" name="${k}" value="${esc(v)}" ${x}></label>`;
   const sel = (k, l, v, o, c = 'mitad') => `<label class="${c}">${l}<select id="vf-${k}" name="${k}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   const nombre = (l, v) => inp('n', l, v, 'required autocomplete="off"'), qs = QUIEN.map(q => [q, q]);
   const campos = {
-    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${inp('vn', 'Número de vuelo', lee(o.vn), 'autocomplete="off" autocapitalize="characters" placeholder="AV 46"')}${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('f2', 'Día de salida del hotel', o.f2, 'type="date" ' + lim)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" id="vSitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details>${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}<label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
+    ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${inp('vn', 'Número de vuelo', lee(o.vn), 'autocomplete="off" autocapitalize="characters" placeholder="AV 46"')}<div class="subir"><span id="vImT">Captura o código QR</span><div class="minis" id="vMin"></div><label class="cop"><input type="file" id="vArch" accept="image/*" multiple aria-describedby="vImE">Subir imagen</label><p id="vImE" role="status"></p></div>${inp('f2', 'Día de salida del hotel', o.f2, 'type="date" ' + lim)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" id="vSitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details><details class="pega" id="vCodD"${o.cod || o.url ? ' open' : ''}><summary>Escribir código o enlace</summary><div class="dosc">${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}</div></details><label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
     pend: o => nombre('Qué falta', o.n) + inp('f', 'Para cuándo', o.f, 'type="date"', 'mitad') + sel('q', 'Quién', o.q || 'Ambos', qs),
     mano: o => nombre('Qué es', o.n) + inp('d', 'Dato', o.d, 'required autocomplete="off"'),
     items: o => nombre('Qué llevar', o.n) + sel('q', 'De quién', o.q || (U.q === 'Todo' ? 'Ambos' : U.q), qs) + sel('k', 'Categoría', o.id ? catOf(o) : 'Ropa', CATS.map(k => [k, k])),
@@ -199,17 +209,51 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     muestra(tit(id ? 'Editar' : NOM[c]) + `<form id="vF">${campos[c](o)}<div class="acts">${del}<button class="bt n">Guardar</button></div></form>`);
     const f = $('vF'), E = f.elements;
     if (c === 'viajes') return formViaje(f, E, o);
-    if (id) $('vDel').onclick = async () => { cierra(); const prev = { ...S.items.get(id) }; delete prev.id; if (await borrar('items', id)) toast(o.n + ' eliminado', () => guardar('items', id, prev)); };
-    if (c === 'ev') { const aj = () => { const h = E.tipo.value === 'hotel'; E.f2.closest('label').hidden = !h; E.f2.disabled = !h; if (h && E.f.value) E.f2.min = suma(E.f.value, 1); const w = E.tipo.value === 'vuelo'; E.vn.closest('label').hidden = !w; E.vn.disabled = !w; }; aj(); f.onchange = aj; E.vn.oninput = () => E.vn.setCustomValidity(''); E.gm.oninput = () => E.gm.setCustomValidity(''); const eligio = buscador(f, E, o); f.querySelector('.bt.n').onclick = () => { if (!E.vn.disabled) valeVuelo(E.vn); E.gm.setCustomValidity(!E.gm.value.trim() || MAPS.test(E.gm.value) ? '' : 'Pega un enlace de Google Maps'); if (!E.gm.validity.valid) f.querySelector('.pega').open = true; };
-      f.eligio = eligio; }
+    if (id) $('vDel').onclick = async () => { cierra(); const its = [S.items.get(id), ...(c === 'ev' ? imgs(id) : [])].map(i => ({ ...i })); if (!(await Promise.all(its.map(i => borrar('items', i.id)))).includes(false)) toast(o.n + ' eliminado', () => { for (const { id: k, ...i } of its) guardar('items', k, i); }); };
+    if (c === 'ev') { const aj = () => { const h = E.tipo.value === 'hotel'; E.f2.closest('label').hidden = !h; E.f2.disabled = !h; if (h && E.f.value) E.f2.min = suma(E.f.value, 1); const w = E.tipo.value === 'vuelo'; E.vn.closest('label').hidden = !w; E.vn.disabled = !w; }; aj(); f.onchange = aj; E.vn.oninput = () => E.vn.setCustomValidity(''); E.gm.oninput = () => E.gm.setCustomValidity(''); const eligio = buscador(f, E, o); f.querySelector('.bt.n').onclick = () => { if (!E.vn.disabled) valeVuelo(E.vn); E.gm.setCustomValidity(!E.gm.value.trim() || MAPS.test(E.gm.value) ? '' : 'Pega un enlace de Google Maps'); if (!E.gm.validity.valid) E.gm.closest('details').open = true; if (!E.url.validity.valid) $('vCodD').open = true; };
+      f.eligio = eligio; f.imagenes = subidor(o); }
     f.onsubmit = async e => {
       e.preventDefault(); const r = Object.fromEntries(new FormData(f)); r.n = r.n.trim(); if (!r.n) return;
       if (c === 'ev') { if (r.tipo !== 'hotel') r.f2 = ''; r.vn = r.tipo === 'vuelo' ? junta(r.vn) : ''; r.gm = r.gm.match(MAPS)?.[0] || ''; const x = f.eligio(); r.sn = x?.sn || ''; r.slat = x?.slat ?? null; r.slon = x?.slon ?? null; }
       if (c === 'ev' && r.f) U.dia = r.f;
+      let guardaImg = null;
+      if (c === 'ev') { const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true; guardaImg = await f.imagenes(); if ($('vF') !== f || !hoja.open) return; }
       cierra();
-      if (id) cambia('items', id, r); else guardar('items', nid(), { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
+      const k = id || nid(); guardaImg?.(k);
+      if (id) cambia('items', id, r); else guardar('items', k, { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
     };
   }
+
+  // Capturas y códigos QR: se preparan al elegirlos y se guardan o quitan solo al tocar Guardar.
+  function subidor(o) {
+    const viejas = o.id ? imgs(o.id) : [], quedan = viejas.map(x => ({ id: x.id, d: x.d })), v = U.v, caja = $('vMin'), aviso = $('vImE'), arch = $('vArch');
+    let turno = Promise.resolve();
+    const pon = () => { caja.innerHTML = quedan.map((x, i) => `<span><img src="${x.d}" alt="Imagen ${i + 1}"><button type="button" data-quita="${i}" aria-label="Quitar imagen ${i + 1}">×</button></span>`).join(''); };
+    caja.onclick = e => { const b = e.target.closest('[data-quita]'); if (b) { quedan.splice(+b.dataset.quita, 1); pon(); } };
+    arch.onchange = e => {
+      e.stopPropagation(); const l = [...arch.files]; arch.value = ''; if (!l.length) return;
+      aviso.textContent = 'Preparando…';
+      turno = turno.then(async () => {
+        let mal = 0; for (const a of l) { try { quedan.push({ d: await comprime(a), at: Date.now() + quedan.length }); pon(); } catch (err) { mal++; } }
+        aviso.textContent = mal ? 'No pude leer esa imagen. Prueba con una captura.' : '';
+      });
+    };
+    pon();
+    return async () => { await turno; return de => { for (const x of viejas) if (!quedan.some(q => q.id === x.id)) borrar('items', x.id); for (const x of quedan) if (!x.id) guardar('items', nid(), { v, tp: 'img', de, d: x.d, at: x.at }); }; };
+  }
+  // Imagen a pantalla completa. Un toque la acerca y otro la devuelve.
+  const visor = document.createElement('dialog'); visor.id = 'vVisor'; visor.className = 'vj'; visor.setAttribute('aria-label', 'Imagen de la reserva'); document.body.append(visor);
+  function abreImg(id, n = 0) {
+    const l = imgs(id); if (!l.length) return;
+    visor.innerHTML = `<div class="rollo">${l.map((x, i) => `<div class="hojaI"><img src="${x.d}" alt="Imagen ${i + 1} de ${l.length}"></div>`).join('')}</div><button data-x aria-label="Cerrar">×</button>${l.length > 1 ? `<p>Desliza para ver las ${l.length}</p>` : ''}`;
+    visor.showModal(); const r = visor.firstChild; r.scrollLeft = r.clientWidth * n;
+  }
+  visor.onclick = e => {
+    if (e.target.closest('[data-x]')) return visor.close();
+    const c = e.target.closest('.hojaI'); if (!c) return visor.close();
+    const b = c.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+    if (c.classList.toggle('cerca')) { c.scrollLeft = c.scrollWidth * px - b.width / 2; c.scrollTop = c.scrollHeight * py - b.height / 2; }
+  };
 
   // Sugiere sitios reales al escribir el nombre o el sitio. Al elegir uno se llena la dirección.
   function buscador(f, E, o) {
@@ -336,6 +380,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     if ('x' in s) cierra();
     else if ('cop' in s) { try { await navigator.clipboard.writeText(s.cop); b.textContent = 'Copiado'; } catch (err) { b.textContent = 'No se pudo'; } setTimeout(() => { b.textContent = 'Copiar'; }, 1500); }
     else if ('form' in s) form(s.form, s.id, { tipo: s.tipo, f: s.f });
+    else if ('img' in s) abreImg(s.img, +s.n || 0);
     else if ('ver' in s) ver(s.ver);
     else if ('mas' in s) muestra(tit('Agregar') + `<div class="menu"><button data-form="ev" data-tipo="vuelo">${ic('entrada')}Reserva</button><button data-form="ev" data-tipo="act">${ic('act')}Actividad o idea</button><button data-form="items">${ic('maleta')}Para la maleta</button><button data-form="pend">${ic('chk')}Pendiente</button><button data-form="mano">${ic('mano')}Dato a la mano</button></div>`);
     else if ('ok' in s) { const o = S.items.get(s.ok); if (o) cambia('items', s.ok, { ok: !o.ok }); }
@@ -360,6 +405,6 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     pinta: () => pinta(), cabecera,
     abre(id) { if (!S.viajes.has(id)) return; U.v = id; U.tab = 'res'; U.dia = ''; U.q = 'Todo'; pinta(true); },
     atras() { if (!V()) return false; U.v = null; pinta(true); return true; },
-    cierra() { U.v = null; if (hoja.open) hoja.close(); },
+    cierra() { U.v = null; if (visor.open) visor.close(); if (hoja.open) hoja.close(); },
   };
 }

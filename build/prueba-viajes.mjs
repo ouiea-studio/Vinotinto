@@ -50,7 +50,7 @@ await tab(A, 'mal'); const n0 = await A.locator('#viajeDet .chk').count(); ok('m
 await A.click('[data-completa]'); await W(A); ok('completar no duplica', await A.locator('#viajeDet .chk').count() === n0);
 // Reserva una sola vez
 await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await foto(A, 8);
-await A.fill('#vf-n', 'Vuelo <b>de ida</b>'); await A.fill('#vf-f', D(60)); await A.fill('#vf-h', '07:40'); await A.fill('#vf-cod', 'PRUEBA1'); await A.fill('#vf-lugar', 'Aeropuerto'); await A.fill('#vf-url', 'https://example.com/x'); await A.click('#vF .n'); await W(A);
+await A.fill('#vf-n', 'Vuelo <b>de ida</b>'); await A.fill('#vf-f', D(60)); await A.fill('#vf-h', '07:40'); await A.click('#vCodD summary'); await A.fill('#vf-cod', 'PRUEBA1'); await A.fill('#vf-lugar', 'Aeropuerto'); await A.fill('#vf-url', 'https://example.com/x'); await A.click('#vF .n'); await W(A);
 await tab(A, 'rsv'); ok('en Reservas', (await tx(A, '#viajeDet')).includes('Vuelo <b>de ida</b>'));
 await tab(A, 'plan'); ok('en Plan', (await tx(A, '#viajeDet .caja')).includes('PRUEBA1')); await tab(A, 'res'); ok('en Resumen', (await tx(A, '.sig')).includes('PRUEBA1')); await foto(A, 9);
 await A.click('.sig .cop'); ok('copiar', await A.evaluate(() => navigator.clipboard.readText()) === 'PRUEBA1');

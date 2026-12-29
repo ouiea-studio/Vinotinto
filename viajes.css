@@ -65,9 +65,13 @@ body[data-viaje] .band{height:calc(150px + env(safe-area-inset-top,0px))}
 body[data-viaje] .band p,body[data-viaje] .pie{display:none}
 body[data-viaje] .band h1{font-size:26px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 18px 13px}
 body[data-viaje] .ttl{max-width:100%}
-body[data-viaje] main{padding-top:12px;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
-body[data-viaje] .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
-#vBar{position:fixed;z-index:4;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,92px));justify-content:center;align-items:end;background:var(--crema);border-top:3px solid var(--tinta);padding:0 4px calc(6px + env(safe-area-inset-bottom,0px)*.6)}
+/* Dentro de un viaje se desliza #app y la barra va debajo, sin position:fixed, que en iPhone se descuadra tras usar el teclado */
+html:has(body[data-viaje]){overflow:hidden}
+body[data-viaje]{position:relative;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body[data-viaje] #app{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body[data-viaje] main{padding-top:12px;padding-bottom:48px}
+body[data-viaje] .toast{position:absolute;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#vBar{position:relative;flex:none;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,92px));justify-content:center;align-items:end;background:var(--crema);border-top:3px solid var(--tinta);padding:0 4px calc(6px + env(safe-area-inset-bottom,0px)*.6)}
 #vBar button{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--gris)}
 #vBar [aria-current=page]{color:var(--blue);font-weight:700}
 #vBar .mas{width:60px;height:60px;justify-self:center;margin:-16px 0 4px;background:var(--mus);color:var(--tinta);box-shadow:var(--tubo2);border-radius:6px}
@@ -114,3 +118,23 @@ body[data-viaje] .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 #vHoja .lugar .sug button{padding-block:6px}
 #vHoja .sitio{font-size:13px;font-weight:600;margin-top:6px}#vHoja .sitio:empty{display:none}
 #vHoja .pega{margin:0}#vHoja .pega summary{font-size:13px;color:var(--tinta);text-decoration:underline;text-underline-offset:3px;min-height:36px}
+/* Capturas y códigos QR */
+#vHoja .subir{display:grid;gap:8px;justify-items:start;font-size:13px;font-weight:600}
+#vHoja .subir .cop{position:relative;display:inline-flex;align-items:center;height:44px;padding:0 14px;cursor:pointer}
+#vHoja .subir input{position:absolute;inset:0;opacity:0;height:100%;padding:0;cursor:pointer;font-size:0}
+#vHoja .subir .cop:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+#vHoja .subir p:empty,#vHoja .minis:empty{display:none}
+#vHoja .minis{display:flex;flex-wrap:wrap;gap:10px}
+#vHoja .minis>*{position:relative;width:84px;height:104px;border:2px solid var(--tinta);border-radius:3px;background:#fff}
+#vHoja .minis img{display:block;width:100%;height:100%;object-fit:cover}
+#vHoja .minis span button{position:absolute;top:-2px;right:-2px;width:44px;height:44px;display:grid;place-items:start end;font-size:0}
+#vHoja .minis span button::after{content:"×";width:26px;height:26px;display:grid;place-items:center;background:var(--tinta);color:var(--crema);font-size:18px;font-weight:700}
+#vHoja>.minis{margin-bottom:12px}
+#vHoja .dosc{display:grid;gap:12px}
+#vVisor{padding:0;border:0;border-radius:0;box-shadow:none;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:#fff;color:#1a1714;overflow:hidden}
+#vVisor .rollo{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#vVisor .hojaI{flex:none;width:100%;height:100%;scroll-snap-align:start;overflow:hidden;box-sizing:border-box}
+#vVisor img{display:block;width:100%;height:100%;object-fit:contain}
+#vVisor .cerca{overflow:auto}#vVisor .cerca img{width:250%;height:250%}
+#vVisor>button{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;text-align:center;background:var(--tinta);color:var(--crema);font-size:26px;border-radius:3px}
+#vVisor>p{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tinta);color:var(--crema);font-size:13px;font-weight:600;padding:6px 12px;border-radius:3px;white-space:nowrap}

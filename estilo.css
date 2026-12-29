@@ -428,3 +428,5 @@ li.cath:first-child{padding-top:6px}
 .fondo [hidden]{display:none}   /* dentro de un SVG, hidden no oculta por sí solo */
 .sala{opacity:0}
 .sala.lista{opacity:1;transition:opacity .35s}
+/* Sin zoom al tocar dos veces. Separar dos dedos sigue acercando. */
+:where(html,body,body *){touch-action:manipulation}
