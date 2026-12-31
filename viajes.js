@@ -4,7 +4,7 @@
 // 'pend' (pendiente antes de salir), 'mano' (dato a la mano) o 'img' (captura o QR; `de` es su reserva).
 import { buscaLugar, clima, tipoClima, hayPronostico, suma, dif } from './clima.js';
 import { sugiere, busca } from './sitios.js';
-import { comprime, esImagen } from './imagenes.js';
+import { prepara, esImagen, PAGINAS } from './imagenes.js';
 import { manejo, claveRuta, textoRuta } from './rutas.js';
 
 export const CATS = ['Documentos', 'Ropa', 'Aseo', 'Extras'];
@@ -24,6 +24,7 @@ const P = {
   transporte: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3"/>', comida: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-3 10h3"/>',
   entrada: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/>', act: '<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><path d="M12 9h.01"/>',
   res: '<path d="M4 11l8-7 8 7v9H4z"/>', plan: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', maleta: '<path d="M4 8h16v12H4zM9 8V4h6v4M9 12v4M15 12v4"/>',
+  adj: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 20h2M19 18v2"/>', enl: '<path d="M10 14l10-10M14 4h6v6M18 14v6H4V6h6"/>',
   mas: '<path d="M12 5v14M5 12h14"/>', chk: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mano: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k] || P.act}</svg>`;
@@ -55,6 +56,8 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   const mapas = e => enlace(google(e), 'Google Maps') + enlace(apple(e), 'Mapas de Apple');
   const ruta = v => enlace('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + cod(ciudad(v)), 'Google Maps') + enlace('https://maps.apple.com/directions?mode=driving&destination=' + cod(ciudad(v)), 'Mapas de Apple');
   const pin = e => hayMapa(e) ? `<button class="pin" data-mapa="${esc(e.id)}" aria-label="Abrir ${esc(e.n)} en un mapa">${ic('act')}</button>` : '';
+  // Lo adjunto se abre de una: la imagen o el PDF, y si no hay, el enlace de la confirmación.
+  const adj = e => imgs(e.id).length ? `<button class="pin" data-img="${esc(e.id)}" aria-label="Abrir lo adjunto de ${esc(e.n)}">${ic('adj')}</button>` : url(e.url) ? `<a class="pin" href="${esc(url(e.url))}" target="_blank" rel="noopener" aria-label="Abrir el enlace de ${esc(e.n)}">${ic('enl')}</a>` : '';
   /* Vuelos: AV46 se guarda junto y se lee "AV 46" */
   const VUELO = /^([A-Z][A-Z0-9]|[0-9][A-Z])(\d{1,4}[A-Z]?)$/;
   const junta = t => String(t || '').toUpperCase().replace(/[\s-]/g, '');
@@ -115,7 +118,7 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   const cop = t => `<button class="cop" data-cop="${esc(t)}" aria-label="Copiar ${esc(t)}">Copiar</button>`;
   const icono = e => `<span class="ic ${TIPO[e.tipo] ? e.tipo : 'act'}">${ic(e.tipo)}</span>`;
   const sitio = e => (e.lugar || TIPO[e.tipo] || '').split(',')[0];
-  const filaEv = e => `<div class="fila"><span class="hora">${esc(e.h || '')}</span>${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc([lee(e.vn), e.cod ? 'Reserva ' + e.cod : esRes(e) && 'Reservado'].filter(Boolean).join(' · ') || sitio(e))}</small></button>${pin(e)}</div>`;
+  const filaEv = e => `<div class="fila"><span class="hora">${esc(e.h || '')}</span>${icono(e)}<button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc([lee(e.vn), e.cod ? 'Reserva ' + e.cod : esRes(e) && 'Reservado'].filter(Boolean).join(' · ') || sitio(e))}</small></button>${adj(e)}${pin(e)}</div>`;
   const vac = t => `<p class="vac">${t}</p>`;
   const editaViaje = (sec, t, c = '') => `<button ${c ? `class="${c}" ` : ''}data-form="viajes" data-id="${esc(U.v)}" data-sec="${sec}">${t}</button>`;
   const invita = (t, p) => `<section class="caja sig"><h3>${t}</h3><p>${p}</p><div class="acts">${editaViaje('tr', 'Transporte', 'bt n')}${editaViaje('es', 'Estadía', 'bt n')}</div></section>`;
@@ -144,10 +147,10 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
       const dias = Array.from({ length: Math.min(120, dif(v.f, fin) + 1) }, (_, i) => suma(v.f, i));
       const del = ev.filter(e => e.f === U.dia).sort(ord), du = ev.find(e => e.tipo === 'hotel' && e.f && e.f <= U.dia && (e.f2 || e.f) > U.dia);
       const ideas = ev.filter(e => !e.f).sort((a, b) => (a.at || 0) - (b.at || 0)), fuera = ev.filter(e => e.f && (e.f < v.f || e.f > fin)).sort(ord);
-      const fila2 = (e, sub, b) => `<div class="fila"><button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(sub)}</small></button>${pin(e)}${b}</div>`;
+      const fila2 = (e, sub, b) => `<div class="fila"><button class="t" data-ver="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(sub)}</small></button>${adj(e)}${pin(e)}${b}</div>`;
       const pon = e => `<button class="cop" data-pon="${esc(e.id)}">Al ${esc(fm(U.dia, { weekday: 'short' }))} ${D(U.dia).getDate()}</button>`;
       return `<div class="dias" id="vDias">${dias.map(x => `<button data-dia="${x}" aria-pressed="${x === U.dia}">${esc(fm(x, { weekday: 'short' }))}<b>${D(x).getDate()}</b><em>${'<i></i>'.repeat(Math.min(4, ev.filter(e => e.f === x).length))}</em></button>`).join('')}</div>
-<h2>Día ${dif(v.f, U.dia) + 1} <small>${esc(dia(U.dia) + delDia(v, U.dia))}</small><button data-form="ev" data-tipo="act" data-f="${U.dia}">Agregar</button></h2><div class="caja">${del.map(filaEv).join('') || vac('Día libre. Agrega algo o trae una idea.')}${du && du.f !== U.dia ? `<button class="duer" data-ver="${esc(du.id)}">${ic('hotel')}<span>Dormimos en ${esc(du.n)}</span></button>` : ''}</div>
+<h2>Día ${dif(v.f, U.dia) + 1} <small>${esc(dia(U.dia) + delDia(v, U.dia))}</small><button data-form="ev" data-tipo="act" data-f="${U.dia}">Agregar</button></h2><div class="caja">${del.map(filaEv).join('') || vac('Día libre. Agrega algo o trae una idea.')}${du && du.f !== U.dia ? `<div class="duer"><button data-ver="${esc(du.id)}">${ic('hotel')}<span>Dormimos en ${esc(du.n)}</span></button>${adj(du)}${pin(du)}</div>` : ''}</div>
 ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e => fila2(e, dia(e.f), pon(e))).join('')}</div>` : ''}<h2>Ideas sin día <button data-form="ev" data-tipo="act">Agregar</button></h2><div class="caja">${ideas.map(e => fila2(e, sitio(e), pon(e))).join('') || vac('Lugares que quieren ver, sin fecha todavía.')}</div>`;
     },
     rsv() { // solo lo reservado, como boletas en orden de fecha
@@ -156,7 +159,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       return `<div class="boletas">${r.map(e => {
         const im = imgs(e.id), k = TIPO[e.tipo] ? e.tipo : 'act';
         const lado = im.length ? `<button class="qr" data-img="${esc(e.id)}" aria-label="Ver imagen de ${esc(e.n)}"><img src="${im[0].d}" alt=""></button>` : '';
-        return `<article class="boleta"><div class="papel"><button class="cara" data-ver="${esc(e.id)}"><span class="franja ${k}">${ic(k)}<b>${TIPO[k]}</b>${e.vn ? `<em>${esc(lee(e.vn))}</em>` : ''}</span><strong>${esc(e.n)}</strong><span class="datos">${dato(e.tipo === 'hotel' ? 'Entrada' : 'Día', e.f ? (e.tipo === 'hotel' ? cor(e.f) : dia(e.f)) : 'Por definir')}${dato('Salida', e.f2 && cor(e.f2))}${dato('Hora', e.h)}${e.f2 ? dato('Noches', String(Math.max(1, dif(e.f, e.f2)))) : ''}</span></button><div class="talon">${lado}<span class="clave"><small>${e.cod ? 'Código' : im.length ? 'Confirmación' : 'Estado'}</small><b>${esc(e.cod || (im.length ? (im.length > 1 ? im.length + ' imágenes' : 'Imagen') : 'Reservado'))}</b></span>${e.cod ? cop(e.cod) : ''}${pin(e)}</div></div></article>`;
+        return `<article class="boleta"><div class="papel"><button class="cara" data-ver="${esc(e.id)}"><span class="franja ${k}">${ic(k)}<b>${TIPO[k]}</b>${e.vn ? `<em>${esc(lee(e.vn))}</em>` : ''}</span><strong>${esc(e.n)}</strong><span class="datos">${dato(e.tipo === 'hotel' ? 'Entrada' : 'Día', e.f ? (e.tipo === 'hotel' ? cor(e.f) : dia(e.f)) : 'Por definir')}${dato('Salida', e.f2 && cor(e.f2))}${dato('Hora', e.h)}${e.f2 ? dato('Noches', String(Math.max(1, dif(e.f, e.f2)))) : ''}</span></button><div class="talon">${lado}<span class="clave"><small>${e.cod ? 'Código' : im.length ? 'Confirmación' : 'Estado'}</small><b>${esc(e.cod || (im.length ? (im.length > 1 ? im.length + ' imágenes' : 'Imagen') : 'Reservado'))}</b></span>${e.cod ? cop(e.cod) : ''}${im.length ? '' : adj(e)}${pin(e)}</div></div></article>`;
       }).join('')}</div>` + (r.length ? '' : `<section class="caja sig"><h3>Sin reservas todavía</h3><p>Aquí sale lo que marques como Reservado en vuelos, estadía y actividades.</p><div class="acts"><button class="bt n" data-tab="plan">Ir al Plan</button></div></section>`);
     },
     mal(v) {
@@ -210,7 +213,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   const inp = (k, l, v, x = '', c = '') => `<label class="${c}">${l}<input id="vf-${k}" name="${k}" value="${esc(v)}" ${x}></label>`;
   const sel = (k, l, v, o, c = 'mitad') => `<label class="${c}">${l}<select id="vf-${k}" name="${k}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   const nombre = (l, v) => inp('n', l, v, 'required autocomplete="off"'), qs = QUIEN.map(q => [q, q]);
-  const SUBIR = o => `<label class="rsvd"><input type="checkbox" class="marca"${esRes(o) ? ' checked' : ''}><i>${ic('chk')}</i>Reservado</label><div class="subir"><span>Captura o código QR</span><div class="minis"></div><label class="cop"><input type="file" accept="image/*" multiple>Subir imagen</label><p role="status"></p></div>`;
+  const SUBIR = o => `<label class="rsvd"><input type="checkbox" class="marca"${esRes(o) ? ' checked' : ''}><i>${ic('chk')}</i>Reservado</label><div class="subir"><span>Captura, código QR o PDF</span><div class="minis"></div><label class="cop"><input type="file" accept="image/*,application/pdf,.pdf" multiple>Subir archivo</label><p role="status"></p></div>`;
   const campos = {
     ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).filter(([k]) => ['comida', 'entrada', 'act'].includes(k) || k === o.tipo).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${SUBIR(o)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details><details class="pega" id="vCodD"${o.cod || o.url ? ' open' : ''}><summary>Escribir código o enlace</summary><div class="dosc">${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}</div></details><label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
     pend: o => nombre('Qué falta', o.n) + inp('f', 'Para cuándo', o.f, 'type="date"', 'mitad') + sel('q', 'Quién', o.q || 'Ambos', qs),
@@ -259,8 +262,8 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       e.stopPropagation(); const l = [...arch.files]; arch.value = ''; if (!l.length) return;
       aviso.textContent = 'Preparando…';
       turno = turno.then(async () => {
-        let mal = 0; for (const a of l) { try { quedan.push({ d: await comprime(a), at: Date.now() + quedan.length }); pon(); reserva(); } catch (err) { mal++; } }
-        aviso.textContent = mal ? 'No pude leer esa imagen. Prueba con una captura.' : '';
+        let mal = 0, corto = false; for (const a of l) { try { const p = await prepara(a); for (const d of p.l) quedan.push({ d, at: Date.now() + quedan.length }); if (p.faltan) corto = true; pon(); reserva(); } catch (err) { mal++; } }
+        aviso.textContent = mal ? 'No pude leer ese archivo. Prueba con una captura.' : corto ? `Quedan las primeras ${PAGINAS} páginas del PDF.` : '';
       });
     };
     pon();

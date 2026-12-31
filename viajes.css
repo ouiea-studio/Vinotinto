@@ -48,7 +48,7 @@
 .vj .dias em{display:block;height:6px;font-size:0}.vj .dias em i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--coral);margin:0 1px}
 .vj .dias [aria-pressed=true]{background:var(--mus);box-shadow:0 0 0 2px var(--tinta)}
 .vj .dias [aria-pressed=true] em i{background:var(--tinta)}
-.vj .duer{display:flex;align-items:center;gap:8px;padding:9px 0;font-size:13px;font-weight:600;width:100%;border-top:1.5px solid #1a171422;min-height:44px}
+.vj .duer{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;width:100%;border-top:1.5px solid #1a171422;min-height:44px}
 .vj .duer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vj .seg{display:flex;margin-top:14px}
 .vj .seg button{flex:1;height:44px;text-align:center;background:var(--crema);color:var(--tinta);border:2px solid var(--tinta);font-weight:700;font-size:14px;white-space:nowrap}
@@ -183,3 +183,6 @@ body[data-viaje] .toast{position:absolute;bottom:calc(92px + env(safe-area-inset
 .vj .talon .clave{flex:1;min-width:0}
 .vj .clave b{display:block;font:800 19px/1.15 var(--bri);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vj .qr{flex:none;width:50px;height:50px;border:2px solid var(--tinta);border-radius:3px;overflow:hidden;background:#fff}.vj .qr img{display:block;width:100%;height:100%;object-fit:cover}
+.vj .duer>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px}
+.vj .pin+.pin{margin-left:-10px}
+.vj .fila .pin+.cop{margin-left:2px}

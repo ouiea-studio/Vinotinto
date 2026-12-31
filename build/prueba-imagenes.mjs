@@ -14,7 +14,7 @@ const A = await mk('a@test.co'); await A.waitForSelector('#dlgImp[open]'); await
 const B = await mk('b@test.co');
 await A.goto(U + '#viajes'); await W(A, 1000); await A.click('#viajeLista .viaje'); await A.click('.meta button'); const f0 = await A.inputValue('#vf-f'), f = f0 >= D(0) ? f0 : D(3); await A.fill('#vf-f', f); await A.fill('#vf-fin', f); await A.click('#vF .n'); await W(A);
 await A.click('[data-mas]'); await A.click('#vHoja [data-form=ev] >> nth=0'); await A.click('.tipos label >> nth=0'); await A.fill('#vf-n', 'Almuerzo'); await A.fill('#vf-f', f);
-ok('sin código a la vista', !await A.isVisible('#vf-cod') && await A.isVisible('text=Subir imagen'));
+ok('sin código a la vista', !await A.isVisible('#vf-cod') && await A.isVisible('text=Subir archivo'));
 await A.setInputFiles('#vF .subir input', '/tmp/qr/mala.png'); await A.waitForFunction(() => /No pude/.test(document.querySelector('#vF .subir p').textContent)); ok('archivo dañado avisa', true);
 await A.setInputFiles('#vF .subir input', ['/tmp/qr/captura.png', '/tmp/qr/foto2.jpg']); await A.waitForFunction(() => document.querySelectorAll('#vF .subir .minis img').length === 2); await A.locator('.subir').scrollIntoViewIfNeeded(); await foto(A, 1);
 await A.click('#vF .n'); await W(A, 1200);
@@ -24,6 +24,15 @@ ok('QR de la captura legible', /^M1PRUEBA/.test(q1.t || ''), JSON.stringify(q1).
 await A.click('#vVisor .hojaI >> nth=0'); ok('acercar', await A.evaluate(() => { const c = document.querySelector('.hojaI.cerca'); return c.scrollWidth > c.clientWidth * 2; })); await foto(A, 4); await A.click('#vVisor [data-x]');
 // El otro teléfono, también sin señal
 await B.goto(U + '#viajes'); await W(B, 1500); await B.context().setOffline(true); await B.click('#viajeLista .viaje'); await foto(B, 5); await B.click('.sig [data-img]'); ok('B la ve sin señal', await B.locator('#vVisor img').count() === 2); await B.click('#vVisor [data-x]'); await B.context().setOffline(false);
+// Ícono de acceso rápido y PDF
+await A.click('#vBar [data-tab=plan]'); await foto(A, 8); await A.click('.fila button.pin[data-img]'); ok('ícono abre la imagen de una', await A.locator('#vVisor[open] img').count() === 2 && !await A.isVisible('#vHoja')); await A.click('#vVisor [data-x]');
+await A.click('#viajeDet h2:last-of-type button'); await A.fill('#vf-n', 'Concierto en el Auditorio'); await A.fill('#vf-lugar', 'Reforma 50'); await A.setInputFiles('#vF .subir input', '/tmp/qr/roto.pdf'); await A.waitForFunction(() => /No pude/.test(document.querySelector('#vF .subir p').textContent), null, { timeout: 15000 }); ok('PDF dañado avisa', true);
+await A.setInputFiles('#vF .subir input', '/tmp/qr/pase.pdf'); await A.waitForFunction(() => document.querySelectorAll('#vF .subir .minis img').length === 2, null, { timeout: 15000 }); await A.click('#vF .n'); await W(A, 1000);
+await A.click('#viajeDet h2:last-of-type button'); await A.fill('#vf-n', 'Museo'); await A.click('#vCodD summary'); await A.fill('#vf-url', 'https://example.com/boleta'); await A.click('#vF .n'); await W(A); ok('sin imagen, abre el enlace', await A.getAttribute('.fila:has-text("Museo") a.pin', 'href') === 'https://example.com/boleta');
+await A.click('#viajeDet h2:last-of-type button'); await A.setInputFiles('#vF .subir input', '/tmp/qr/largo.pdf'); await A.waitForFunction(() => /primeras 6/.test(document.querySelector('#vF .subir p').textContent), null, { timeout: 20000 }); ok('PDF largo: seis páginas', await A.locator('#vF .minis img').count() === 6); await A.click('#vHoja [data-x]');
+await A.locator('.fila:has-text("Concierto")').scrollIntoViewIfNeeded(); await foto(A, 9); await A.setViewportSize({ width: 360, height: 640 }); await foto(A, 10); await A.setViewportSize({ width: 390, height: 664 });
+await A.click('.fila:has-text("Concierto") [data-img]'); await W(A, 300); await foto(A, 11); const q3 = await descifra(A, '#vVisor img'); ok('QR del PDF legible', q3.t === 'BOLETA-EN-PDF-123', JSON.stringify(q3)); await A.click('#vVisor [data-x]');
+for (const n of ['Concierto', 'Museo']) { await A.click(`.fila:has-text("${n}") .t`); await A.click('#vHoja [data-form]'); await A.click('#vDel'); await W(A); } await A.click('#vBar [data-tab=rsv]');
 // Cancelar no cambia nada; quitar y guardar sí
 const cuenta = () => A.locator('#vHoja > .minis img').count(), abre = async () => { await A.click('#viajeDet [data-ver]'); }, cierraH = () => A.click('#vHoja [data-x]');
 await abre(); await foto(A, 6); await A.click('#vHoja [data-form]'); await A.click('[data-quita="0"]'); await cierraH(); await abre(); ok('cancelar conserva', await cuenta() === 2);
