@@ -29,5 +29,5 @@ await A.goto(U+'#casa');await A.reload();await A.waitForTimeout(1200);await A.fi
 await A.goto(U+'#viajes');await A.reload();await A.waitForTimeout(1200);await A.click('[data-form=viajes]');await A.fill('#vf-lug','Zzz');await A.waitForSelector('#vf-clima',{state:'visible'});await A.fill('#vf-f','2027-06-01');await A.fill('#vf-fin','2027-06-05');await A.selectOption('#vf-clima','caliente');await A.click('#vF .n');await A.waitForTimeout(2500);await A.click('#vBar [data-tab=mal]');ok('viaje con lista',await A.locator('#viajeDet .chk').count()>12);
 const C=await mk();await login(C,'c@test.co');await C.waitForTimeout(2000);ok('intruso sin datos',await C.locator('#comprar li').count()===0&&!(await C.locator('#dlgImp[open]').count()),await C.textContent('#estado'));
 const r=await fetch('http://127.0.0.1:8080/v1/projects/demo-vinotinto/databases/(default)/documents/mercado');ok('sin sesión bloqueado',r.status===403,r.status);
-await A.click('#aSala');await A.locator('#salir').click();await A.waitForTimeout(500);ok('cerrar sesión',await A.isVisible('#login')&&await A.locator('#comprar li').count()===0);
+await A.click('#aSala');ok('sin botón de cerrar sesión',await A.locator('#salir').count()===0);
 console.log('errores',[...new Set(errs)]);await b.close();

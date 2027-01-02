@@ -25,7 +25,7 @@ const P = {
   entrada: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/>', act: '<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><path d="M12 9h.01"/>',
   res: '<path d="M4 11l8-7 8 7v9H4z"/>', plan: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', maleta: '<path d="M4 8h16v12H4zM9 8V4h6v4M9 12v4M15 12v4"/>',
   adj: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 20h2M19 18v2"/>', enl: '<path d="M10 14l10-10M14 4h6v6M18 14v6H4V6h6"/>',
-  mas: '<path d="M12 5v14M5 12h14"/>', chk: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mano: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',
+  edi: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>', mas: '<path d="M12 5v14M5 12h14"/>', chk: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mano: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k] || P.act}</svg>`;
 
@@ -47,8 +47,9 @@ export function iniciaViajes({ $, S, esc, norm, nid, hoy, guardar, borrar, cambi
   // Mapas: si el sitio se eligió de la lista lleva nombre y coordenadas; si no, se busca el texto en la ciudad del viaje.
   const MAPS = /https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|share\.google|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"<>]*/i;
   const ciudad = v => [v?.lug, v?.pais].filter(Boolean).join(', ');
-  const enCiudad = t => (t.includes(',') ? t : [t, ciudad(V())].filter(Boolean).join(', '));
+  const enCiudad = t => (t.includes(',') ? t : [t, ciudad(document.body.dataset.sec === 'viajes' && V())].filter(Boolean).join(', '));
   const cod = encodeURIComponent, pegado = e => (MAPS.test(e.gm || '') ? e.gm.match(MAPS)[0] : '');
+  const reg = id => S.items.get(id) || S.fechas.get(id); // las fechas del Calendario usan el mismo mapa
   const hayMapa = e => !!(e.lugar || e.sn || pegado(e));
   const google = e => pegado(e) || 'https://www.google.com/maps/search/?api=1&query=' + cod(e.sn ? [e.sn, e.lugar].filter(Boolean).join(', ') : enCiudad(e.lugar));
   const apple = e => 'https://maps.apple.com/search?query=' + (e.sn ? cod(e.sn) + `&center=${+e.slat},${+e.slon}&span=0.02,0.02` : cod(enCiudad(e.lugar || e.n)));
@@ -213,9 +214,12 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   const inp = (k, l, v, x = '', c = '') => `<label class="${c}">${l}<input id="vf-${k}" name="${k}" value="${esc(v)}" ${x}></label>`;
   const sel = (k, l, v, o, c = 'mitad') => `<label class="${c}">${l}<select id="vf-${k}" name="${k}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   const nombre = (l, v) => inp('n', l, v, 'required autocomplete="off"'), qs = QUIEN.map(q => [q, q]);
-  const SUBIR = o => `<label class="rsvd"><input type="checkbox" class="marca"${esRes(o) ? ' checked' : ''}><i>${ic('chk')}</i>Reservado</label><div class="subir"><span>Captura, código QR o PDF</span><div class="minis"></div><label class="cop"><input type="file" accept="image/*,application/pdf,.pdf" multiple>Subir archivo</label><p role="status"></p></div>`;
+  const SUBIR = o => `<label class="rsvd"><input type="checkbox" class="marca"${esRes(o) ? ' checked' : ''}><i>${ic('chk')}</i>Reservado</label>` + ARCHIVO;
+  const ARCHIVO = `<div class="subir"><span>Captura, código QR o PDF</span><div class="minis"></div><label class="cop"><input type="file" accept="image/*,application/pdf,.pdf" multiple>Subir archivo</label><p role="status"></p></div>`;
   const campos = {
     ev: o => { const v = V(), lim = v?.f ? `min="${v.f}" max="${FIN(v)}"` : ''; return `<fieldset class="tipos" aria-label="Tipo">${Object.entries(TIPO).filter(([k]) => ['comida', 'entrada', 'act'].includes(k) || k === o.tipo).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}"${(o.tipo || 'act') === k ? ' checked' : ''}>${ic(k)}${t}</label>`).join('')}</fieldset><div class="lugar">${nombre('Nombre', o.n)}<ul class="sug" data-de="n"></ul></div>${inp('f', 'Día', o.f, 'type="date" ' + lim, 'mitad')}${inp('h', 'Hora', o.h, 'type="time"', 'mitad')}${SUBIR(o)}<div class="lugar">${inp('lugar', 'Sitio o dirección', o.lugar, 'autocomplete="off"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details><details class="pega" id="vCodD"${o.cod || o.url ? ' open' : ''}><summary>Escribir código o enlace</summary><div class="dosc">${inp('cod', 'Código de reserva', o.cod, 'autocomplete="off" autocapitalize="characters"')}${inp('url', 'Enlace a la confirmación', o.url, 'type="url" placeholder="https://"')}</div></details><label>Nota<textarea id="vf-nota" name="nota">${esc(o.nota)}</textarea></label><p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`; },
+    // Una fecha del Calendario. El nombre no busca sitios: suele ser un cumpleaños o una cita.
+    fecha: o => nombre('Nombre', o.n) + inp('f', 'Día', o.f, 'type="date" required', 'mitad') + inp('h', 'Hora', o.h, 'type="time"', 'mitad') + sel('q', 'De quién', o.q || 'Ambos', qs) + sel('rep', 'Repetir', o.rep === true ? 'mes' : o.rep || (o.anual ? 'anio' : ''), [['', 'No se repite'], ['semana', 'Cada semana'], ['mes', 'Cada mes'], ['anio', 'Cada año']]) + `<div class="lugar">${inp('lugar', 'Lugar', o.lugar, 'autocomplete="off" placeholder="Sitio o dirección"')}<ul class="sug" data-de="lugar"></ul><p class="sitio" role="status"></p></div><details class="pega"${o.gm ? ' open' : ''}><summary>Pegar un enlace de Google Maps</summary><input id="vf-gm" name="gm" aria-label="Enlace de Google Maps" value="${esc(o.gm)}" autocomplete="off" inputmode="url" placeholder="https://maps.app.goo.gl/…"></details>` + ARCHIVO + '<p class="fuente">Sitios de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>',
     pend: o => nombre('Qué falta', o.n) + inp('f', 'Para cuándo', o.f, 'type="date"', 'mitad') + sel('q', 'Quién', o.q || 'Ambos', qs),
     mano: o => nombre('Qué es', o.n) + inp('d', 'Dato', o.d, 'required autocomplete="off"'),
     items: o => nombre('Qué llevar', o.n) + sel('q', 'De quién', o.q || (U.q === 'Todo' ? 'Ambos' : U.q), qs) + sel('k', 'Categoría', o.id ? catOf(o) : 'Ropa', CATS.map(k => [k, k])),
@@ -224,23 +228,25 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   const NOM = { ev: 'Agregar al viaje', pend: 'Pendiente', mano: 'Dato a la mano', items: 'Para la maleta', viajes: 'Nuevo viaje' };
 
   function form(c, id, pre = {}) {
-    const o = id ? { ...S[c === 'viajes' ? 'viajes' : 'items'].get(id) } : pre; if (id && !o.id) return;
+    const col = { viajes: 'viajes', fecha: 'fechas' }[c] || 'items', conSitio = c === 'ev' || c === 'fecha';
+    const o = id ? { ...S[col].get(id) } : pre; if (id && !o.id) return;
     if (c === 'ev' && DE_VIAJE.includes(o.tipo)) return form('viajes', U.v, id ? { abre: id } : { sec: o.tipo === 'hotel' ? 'es' : 'tr' });
     const del = id ? `<button type="button" class="bt d" id="vDel">${c === 'viajes' ? 'Borrar viaje' : 'Eliminar'}</button>` : '';
-    muestra(tit(!id ? NOM[c] : c === 'viajes' ? 'Editar viaje' : 'Editar') + `<form id="vF">${campos[c](o)}<div class="acts">${del}<button class="bt n">Guardar</button></div></form>`);
+    muestra(tit(!id ? NOM[c] : c === 'viajes' ? 'Editar viaje' : c === 'fecha' ? 'Editar fecha' : 'Editar') + `<form id="vF">${campos[c](o)}<div class="acts">${del}<button class="bt n">Guardar</button></div></form>`);
     const f = $('vF'), E = f.elements;
     if (c === 'viajes') return formViaje(f, E, o, pre);
-    if (id) $('vDel').onclick = async () => { cierra(); const its = [S.items.get(id), ...(c === 'ev' ? imgs(id) : [])].map(i => ({ ...i })); if (!(await Promise.all(its.map(i => borrar('items', i.id)))).includes(false)) toast(o.n + ' eliminado', () => { for (const { id: k, ...i } of its) guardar('items', k, i); }); };
-    if (c === 'ev') { E.gm.oninput = () => E.gm.setCustomValidity(''); f.querySelector('.bt.n').onclick = () => { valeMapa(E.gm); abreMalos(f); }; f.eligio = buscador(f, E, o, V); f.imagenes = subidor(o, f); }
+    if (id) $('vDel').onclick = async () => { cierra(); const its = [[col, S[col].get(id)], ...(conSitio ? imgs(id) : []).map(i => ['items', i])].map(([t, i]) => [t, { ...i }]); if (!(await Promise.all(its.map(([t, i]) => borrar(t, i.id)))).includes(false)) toast(o.n + (c === 'fecha' ? ' borrada' : ' eliminado'), () => { for (const [t, { id: k, ...i }] of its) guardar(t, k, i); }); };
+    if (conSitio) { E.gm.oninput = () => E.gm.setCustomValidity(''); f.querySelector('.bt.n').onclick = () => { valeMapa(E.gm); abreMalos(f); }; f.eligio = buscador(f, E, o, c === 'ev' ? V : () => BOGOTA); f.imagenes = subidor(o, f); }
     f.onsubmit = async e => {
       e.preventDefault(); const r = Object.fromEntries(new FormData(f)); r.n = r.n.trim(); if (!r.n) return;
-      if (c === 'ev') { r.gm = r.gm.match(MAPS)?.[0] || ''; Object.assign(r, f.eligio()); }
+      if (c === 'fecha' && o.anual) r.anual = false; // campo viejo: ahora manda `rep`
+      if (conSitio) { r.gm = r.gm.match(MAPS)?.[0] || ''; Object.assign(r, f.eligio()); }
       if (c === 'ev' && r.f) U.dia = r.f;
       let guardaImg = null;
-      if (c === 'ev') { const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true; guardaImg = await f.imagenes(); r.res = guardaImg.res; if ($('vF') !== f || !hoja.open) return; }
+      if (conSitio) { const b = f.querySelector('.bt.n'); if (b.disabled) return; b.disabled = true; guardaImg = await f.imagenes(); if (c === 'ev') r.res = guardaImg.res; if ($('vF') !== f || !hoja.open) return; }
       cierra();
-      const k = id || nid(); guardaImg?.guarda(k, U.v);
-      if (id) cambia('items', id, r); else guardar('items', k, { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
+      const k = id || nid(); guardaImg?.guarda(k, c === 'ev' ? U.v : '');
+      if (id) cambia(col, id, r); else guardar('items', k, { v: U.v, ...(c === 'items' ? {} : { tp: c }), ...(c === 'items' || c === 'pend' ? { ok: false } : {}), ...r, at: Date.now() });
     };
   }
 
@@ -252,8 +258,8 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   function subidor(o, raiz) {
     const viejas = o.id ? imgs(o.id) : [], quedan = viejas.map(x => ({ id: x.id, d: x.d })), caja = raiz.querySelector('.subir .minis'), aviso = raiz.querySelector('.subir p'), arch = raiz.querySelector('.subir input');
     // Al poner una imagen, un código o un enlace se marca solo como reservado, salvo que ya lo hayan tocado.
-    const marca = raiz.querySelector('.marca'); let tocada = typeof o.res === 'boolean' && !o.res; marca.onchange = () => { tocada = true; };
-    const reserva = () => { if (!tocada) marca.checked = true; };
+    const marca = raiz.querySelector('.marca'); let tocada = typeof o.res === 'boolean' && !o.res; if (marca) marca.onchange = () => { tocada = true; };
+    const reserva = () => { if (marca && !tocada) marca.checked = true; };
     raiz.addEventListener('input', e => { if (['cod', 'url', 'vn'].includes(e.target.dataset.c || e.target.name) && e.target.value.trim()) reserva(); });
     let turno = Promise.resolve();
     const pon = () => { caja.innerHTML = quedan.map((x, i) => `<span><img src="${x.d}" alt="Imagen ${i + 1}"><button type="button" data-quita="${i}" aria-label="Quitar imagen ${i + 1}">×</button></span>`).join(''); };
@@ -267,10 +273,10 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
       });
     };
     pon();
-    return async () => { await turno; return { n: quedan.length, res: marca.checked, cambio: tocada, guarda: (de, v) => { for (const x of viejas) if (!quedan.some(q => q.id === x.id)) borrar('items', x.id); for (const x of quedan) if (!x.id) guardar('items', nid(), { v, tp: 'img', de, d: x.d, at: x.at }); } }; };
+    return async () => { await turno; return { n: quedan.length, res: marca?.checked, cambio: tocada, guarda: (de, v) => { for (const x of viejas) if (!quedan.some(q => q.id === x.id)) borrar('items', x.id); for (const x of quedan) if (!x.id) guardar('items', nid(), { v, tp: 'img', de, d: x.d, at: x.at }); } }; };
   }
   // Imagen a pantalla completa. Un toque la acerca y otro la devuelve.
-  const visor = document.createElement('dialog'); visor.id = 'vVisor'; visor.className = 'vj'; visor.setAttribute('aria-label', 'Imagen de la reserva'); document.body.append(visor);
+  const visor = document.createElement('dialog'); visor.id = 'vVisor'; visor.className = 'vj'; visor.setAttribute('aria-label', 'Imagen adjunta'); document.body.append(visor);
   function abreImg(id, n = 0) {
     const l = imgs(id); if (!l.length) return;
     visor.innerHTML = `<div class="rollo">${l.map((x, i) => `<div class="hojaI"><img src="${x.d}" alt="Imagen ${i + 1} de ${l.length}"></div>`).join('')}</div><button data-x aria-label="Cerrar">×</button>${l.length > 1 ? `<p>Desliza para ver las ${l.length}</p>` : ''}`;
@@ -301,7 +307,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
         catch (e) { if (!yo.signal.aborted && navigator.onLine) pon(c, [], q, otra); }
       }, 600);
     };
-    E.n.oninput = escribe('n'); E.lugar.oninput = escribe('lugar');
+    if (listas.some(l => l.dataset.de === 'n')) E.n.oninput = escribe('n'); E.lugar.oninput = escribe('lugar');
     listas.forEach(l => {
       l.onmousedown = e => e.preventDefault();
       l.onclick = async e => {
@@ -475,7 +481,7 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
     else if ('ver' in s) ver(s.ver);
     else if ('mas' in s) muestra(tit('Agregar') + `<div class="menu"><button data-form="ev" data-tipo="act">${ic('act')}Actividad o idea</button>${editaViaje('tr', ic('vuelo') + 'Transporte')}${editaViaje('es', ic('hotel') + 'Estadía')}<button data-form="items">${ic('maleta')}Para la maleta</button><button data-form="pend">${ic('chk')}Pendiente</button><button data-form="mano">${ic('mano')}Dato a la mano</button></div>`);
     else if ('ok' in s) { const o = S.items.get(s.ok); if (o) cambia('items', s.ok, { ok: !o.ok }); }
-    else if ('mapa' in s) { const o = S.items.get(s.mapa); if (o) muestra(tit(o.sn || o.n) + (o.lugar ? `<p>${esc(o.lugar)}</p>` : '') + `<div class="acts">${mapas(o)}</div>`); }
+    else if ('mapa' in s) { const o = reg(s.mapa); if (o) muestra(tit(o.sn || o.n) + (o.lugar ? `<p>${esc(o.lugar)}</p>` : '') + `<div class="acts">${mapas(o)}</div>`); }
     else if ('ruta' in s) muestra(tit('Ruta a ' + V().lug) + `<div class="acts">${ruta(V())}</div>`);
     else if ('rev' in s) { const o = S.items.get(s.rev); if (o) cambia('items', s.rev, { rev: o.rev === huella(o) ? '' : huella(o) }); }
     else if ('ini' in s) {
@@ -493,7 +499,9 @@ ${fuera.length ? `<h2>Fuera de las fechas</h2><div class="caja">${fuera.map(e =>
   document.addEventListener('visibilitychange', () => { if (!document.hidden && V()) pinta(); });
 
   return {
-    pinta: () => pinta(), cabecera,
+    pinta: () => pinta(), cabecera, toque,
+    // Accesos de una fecha del Calendario: lo adjunto y el mapa solo salen si existen.
+    accesos: o => adj(o) + pin(o) + `<button class="pin edi" data-form="fecha" data-id="${esc(o.id)}" aria-label="Editar ${esc(o.n)}">${ic('edi')}</button>`,
     abre(id) { if (!S.viajes.has(id)) return; U.v = id; U.tab = 'res'; U.dia = ''; U.q = 'Todo'; pinta(true); },
     atras() { if (!V()) return false; U.v = null; pinta(true); return true; },
     cierra() { U.v = null; if (visor.open) visor.close(); if (hoja.open) hoja.close(); },

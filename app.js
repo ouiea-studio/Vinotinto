@@ -132,16 +132,15 @@ const deViajes=()=>[...S.viajes.values()].filter(v=>v.f).map(v=>({id:'viaje-'+v.
 const todasF=()=>[...[...S.fechas.values()].filter(o=>o.f),...deViajes()];
 const hastaF=o=>o.vj?o.fin:proxF(o);
 const corF=f=>{const[,m,d]=f.split('-').map(Number);return d+' '+MES[m-1]};
-function filaF(o,pas){const f=pas?o.f:proxF(o);const[y,m,d]=f.split('-').map(Number);const dias=Math.round((new Date(y,m-1,d)-new Date(hoy()+'T00:00'))/864e5);
-  const cuando=pas?'':dias<0?'En curso':dias===0?'Hoy':dias===1?'Mañana':dias<=30?'En '+dias+' días':'';
-  const sub=o.vj?(o.fin>o.f?corF(o.f)+' al '+corF(o.fin):'Ver el viaje'):[o.h||'',o.q&&o.q!=='Ambos'?o.q:'Los dos',REPN[repOf(o)]||''].filter(Boolean).join(' · '),T=o.vj?'button':'span';
-  return `<li class="row fecha" data-id="${esc(o.id)}"><span class="dia"><b>${d}</b><small>${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}</small></span><${T} class="t"${o.vj?' data-a="viaje"':''}><b>${esc(o.n)}${cuando?`<span class="tag${dias<=1?' v':''}">${cuando}</span>`:''}</b><span>${esc(sub)}</span></${T}>${o.vj?'<button class="x" data-a="viaje" aria-label="Abrir '+esc(o.n)+'">›</button>':`<button class="x" data-a="del" aria-label="Borrar ${esc(o.n)}">×</button>`}</li>`}
+function filaF(o){const f=proxF(o);const[y,m,d]=f.split('-').map(Number);const dias=Math.round((new Date(y,m-1,d)-new Date(hoy()+'T00:00'))/864e5);
+  const cuando=dias<0?'En curso':dias===0?'Hoy':dias===1?'Mañana':dias<=30?'En '+dias+' días':'';
+  const sub=o.vj?(o.fin>o.f?corF(o.f)+' al '+corF(o.fin):'Ver el viaje'):[o.h||'',o.q&&o.q!=='Ambos'?o.q:'Los dos',REPN[repOf(o)]||''].filter(Boolean).join(' · ');
+  return `<li class="row fecha" data-id="${esc(o.id)}"><span class="dia"><b>${d}</b><small>${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}</small></span><button class="t" ${o.vj?'data-a="viaje"':`data-form="fecha" data-id="${esc(o.id)}"`}><b>${esc(o.n)}${cuando?`<span class="tag${dias<=1?' v':''}">${cuando}</span>`:''}</b><span>${esc(sub)}</span></button>${o.vj?'<button class="x" data-a="viaje" aria-label="Abrir '+esc(o.n)+'">›</button>':vj.accesos(o)}</li>`}
 function proximas(){return todasF().filter(o=>hastaF(o)>=hoy()).sort((a,b)=>proxF(a).localeCompare(proxF(b)))}
-function pintaNotas(){queueMicrotask(resumen);const up=proximas();const pas=todasF().filter(o=>hastaF(o)<hoy()).sort((a,b)=>b.f.localeCompare(a.f));
+function pintaNotas(){queueMicrotask(resumen);const up=proximas(); // las pasadas siguen guardadas, pero no se muestran
   $('nCuenta').textContent=up.length?up.length+(up.length===1?' fecha':' fechas'):'';
   $('hNot').textContent=up.length?(()=>{const[y,m,d]=proxF(up[0]).split('-').map(Number);return 'Próxima: '+d+' '+MES[m-1]})():'Sin fechas';
-  $('fechas').innerHTML=up.map(o=>filaF(o,false)).join('')||(llego?'<li class="empty">Sin fechas. Agrega cumpleaños, aniversarios o citas.</li>':'');
-  $('pasadas').innerHTML=pas.slice(0,40).map(o=>filaF(o,true)).join('');$('pasadasSum').textContent='Pasadas ('+pas.length+')';subt()}
+  $('fechas').innerHTML=up.map(filaF).join('')||(llego?'<li class="empty">Sin fechas. Agrega cumpleaños, aniversarios o citas.</li>':'');subt()}
 $('fFecha').onsubmit=async e=>{e.preventDefault();const n=$('fNombre').value.trim(),f=$('fDia').value;if(!n||!f)return;
   if(await guardar('fechas',nid(),{n,f,h:$('fHora').value||'',q:$('fQuien').value,rep:$('fRep').value,por:yo||'',at:Date.now()})){$('fFecha').reset()}};
 const icsTxt=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -159,12 +158,11 @@ async function bajaIcs(list,name){if(!list.length){estado('No hay fechas próxim
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'fecha';
 if(hayGoogle)$('icsTodo').textContent='Actualizar Google Calendar';
 $('icsTodo').onclick=async()=>{if(!hayGoogle)return bajaIcs(proximas(),'vinotinto-fechas.ics');if(!goo)return;$('icsTodo').disabled=true;toast(await goo.ahora()?'Google Calendar está al día':'No se pudo actualizar Google Calendar');$('icsTodo').disabled=false};
-async function accionF(e){const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id;
+async function accionF(e){const b=e.target.closest('[data-a]');if(!b)return vj.toque(e);const id=b.closest('[data-id]').dataset.id;
   if(b.dataset.a==='viaje'){abre('viajes');vj.abre(id.slice(6));return}
   const o=S.fechas.get(id);if(!o)return;
-  if(b.dataset.a==='ics')return bajaIcs([o],slug(o.n)+'.ics');
-  if(b.dataset.a==='del'){const prev={...o};delete prev.id;if(await borrar('fechas',id))toast(o.n+' borrada',()=>guardar('fechas',id,prev))}}
-$('fechas').onclick=accionF;$('pasadas').onclick=accionF;
+  if(b.dataset.a==='ics')return bajaIcs([o],slug(o.n)+'.ics')}
+$('fechas').onclick=accionF;
 /* ---------- Peek ---------- */
 let peekV='';
 function peek(){const box=$('peek');if(!peekV){box.hidden=true;return}
@@ -215,7 +213,7 @@ $('impFile').onchange=async()=>{const f=$('impFile').files[0];if(!f)return;$('im
 /* ---------- Acceso ---------- */
 const MSG={'auth/invalid-credential':'El correo o la contraseña no coinciden.','auth/wrong-password':'El correo o la contraseña no coinciden.','auth/user-not-found':'El correo o la contraseña no coinciden.','auth/invalid-email':'Revisa el correo.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'Sin conexión a internet.'};
 const lMsg=t=>$('lMsg').textContent=t;
-// Correo de quien entró en este teléfono; se borra solo con "Cerrar sesión".
+// Correo de quien entró en este teléfono; se borra al salir de una cuenta sin acceso.
 const marca=c=>{try{c?localStorage.setItem('casa-correo',c):localStorage.removeItem('casa-correo')}catch(e){}};
 const marcado=()=>{try{return localStorage.getItem('casa-correo')||''}catch(e){return''}};
 // Si la sesión debería estar y no aparece, la app se recarga hasta dos veces antes de pedir la contraseña.
@@ -228,7 +226,6 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();lMsg('');$('lOk').disabled=tru
 $('lOlvido').onclick=async()=>{const c=$('lCorreo').value.trim();if(!c){lMsg('Escribe primero tu correo.');return}
   try{await sesion.olvido(c);lMsg('Si ese correo tiene cuenta, te llegará un mensaje para cambiarla.')}catch(e){lMsg(MSG[e?.code]||'No se pudo enviar el correo.')}};
 const salir=()=>{marca('');return sesion.salir()};
-$('salir').onclick=salir;
 const reintenta=()=>{$('dlgNo').close();parar?.();parar=conectar()};
 $('noOtra').onclick=reintenta;
 $('noSalir').onclick=()=>{$('dlgNo').close();salir()};

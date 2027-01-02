@@ -79,7 +79,7 @@ falla = true; await A.goto('http://127.0.0.1:5005/#notas'); await A.fill('#fNomb
 falla = false; await A.click('#icsTodo'); ok('el botón lo pone al día', await hasta(() => uno('Concierto').length === 1), estado()); ok('mensaje', await A.waitForFunction(() => /al día/.test(document.getElementById('tMsg').textContent), null, { timeout: 5000 }).then(() => true, () => false)); await A.screenshot({ path: '/tmp/google-notas.png' });
 
 evs.delete(uno('Cita')[0].id); // alguien lo borró a mano en Google
-await A.click('#fechas .row:has-text("Cita") [data-a=del]'); await A.goto('http://127.0.0.1:5005/#viajes'); await A.reload(); await A.click('#viajeLista .viaje:has-text("Villa")'); await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel');
+await A.click('#fechas .row:has-text("Cita") .edi'); await A.click('#vDel'); await A.goto('http://127.0.0.1:5005/#viajes'); await A.reload(); await A.click('#viajeLista .viaje:has-text("Villa")'); await A.click('.meta button'); await A.click('#vDel'); await A.click('#vDel');
 ok('borrar el viaje lo quita de Google', await hasta(() => !uno('Viaje: Villa de Leyva').length && !Object.keys(props).includes('f:cita')), estado());
 await A.click('#tUndo'); ok('deshacer lo devuelve', await hasta(() => uno('Viaje: Villa de Leyva').length === 1), estado());
 
@@ -87,7 +87,7 @@ await A.click('#tUndo'); ok('deshacer lo devuelve', await hasta(() => uno('Viaje
 await A.click('#aSala').catch(() => {}); if (!await A.isVisible('#viajeLista')) await A.goto('http://127.0.0.1:5005/#viajes');
 await A.click('#viajeLista .viaje:has-text("Mexico")'); await A.click('.meta button'); await A.fill('#vf-fin', D(11)); await A.click('#vF .n');
 ok('al poner el regreso, el evento cubre todo el viaje', await hasta(() => uno('Viaje: Mexico').length === 1 && dia(uno('Viaje: Mexico')[0].ini) === D(4) && dia(uno('Viaje: Mexico')[0].fin) === D(12)), estado());
-await A.goto('http://127.0.0.1:5005/#notas'); for (const x of ['Concierto', 'Cumple']) { await A.click(`#fechas .row:has-text("${x}") [data-a=del]`); ok('borrar ' + x + ' lo quita de Google', await hasta(() => !uno(x).length), estado()); }
+await A.goto('http://127.0.0.1:5005/#notas'); for (const x of ['Concierto', 'Cumple']) { await A.click(`#fechas .row:has-text("${x}") .edi`); await A.click('#vDel'); ok('borrar ' + x + ' lo quita de Google', await hasta(() => !uno(x).length), estado()); }
 
 const n = evs.size, mal = t => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ t }) } })).ok;
 ok('otra cuenta no puede', !mal(await signUp(['signInWithPassword', 'c@test.co'])) && evs.size === n); ok('sin permiso no puede', !mal('') && !mal('x.y.z') && evs.size === n);

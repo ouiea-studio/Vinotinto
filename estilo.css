@@ -276,7 +276,6 @@ textarea{width:100%;border:2px solid var(--line);border-radius:3px;background:va
 li.fecha .dia{flex:none;width:52px;height:52px;display:grid;place-content:center;text-align:center;background:var(--mus);color:#1a1714;border:2px solid #1a1714;border-radius:3px;line-height:1}
 li.fecha .dia b{font:800 22px "Bricolage Grotesque","Inter Tight",sans-serif}
 li.fecha .dia small{font-size:11px;font-weight:700;text-transform:uppercase;margin-top:2px}
-#pasadas li.fecha .dia{background:var(--card)}
 li.fecha .add{white-space:nowrap}
 li.fecha .tag.v{background:var(--coral);color:#1a1714}
 .gsync{margin:14px 0 0;font-size:13px}
@@ -351,7 +350,6 @@ body[data-sec=viajes] .trip:nth-child(3n+1){background:#fffaf0;color:#1a1714}
 li.fecha .dia{width:56px;height:56px;background:#1a1714;color:#fffaf0;border:0}
 li.fecha .dia b{font-size:22px;color:#fffaf0}
 li.fecha .dia small{font-size:11.5px;color:#fffaf0;opacity:1;letter-spacing:.04em}
-#pasadas li.fecha .dia{background:#5d564b}
 li.cath{list-style:none;font:800 11px "Inter Tight",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#5d564b;padding:14px 0 2px;border-bottom:1.5px solid #1a171433}
 li.cath:first-child{padding-top:6px}
 .hh .yo{gap:0!important;flex:none}
@@ -376,7 +374,6 @@ li.cath:first-child{padding-top:6px}
 #dlgNo p{font-size:14px;margin:8px 0}#noCorreo{overflow-wrap:anywhere}
 #dlgImp p{font-size:14px;margin:8px 0}#dlgImp p:empty{display:none}
 #impFile{max-width:100%}
-.pie{margin-top:28px}
 @supports(padding:env(safe-area-inset-top)){.hh{margin-top:env(safe-area-inset-top)}.band{padding-top:env(safe-area-inset-top)}main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
 
 /* ---------- Balanceo de las etiquetas ---------- */

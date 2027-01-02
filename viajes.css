@@ -62,7 +62,7 @@
 .vj .viaje.v{background:var(--mus);padding-bottom:8px}
 /* Encabezado bajo cuando hay un viaje abierto */
 body[data-viaje] .band{height:calc(150px + env(safe-area-inset-top,0px))}
-body[data-viaje] .band p,body[data-viaje] .pie{display:none}
+body[data-viaje] .band p{display:none}
 body[data-viaje] .band h1{font-size:26px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 18px 13px}
 body[data-viaje] .ttl{max-width:100%}
 /* Dentro de un viaje se desliza #app y la barra va debajo, sin position:fixed, que en iPhone se descuadra tras usar el teclado */
@@ -101,6 +101,9 @@ body[data-viaje] .toast{position:absolute;bottom:calc(92px + env(safe-area-inset
 #vHoja .fuente{font-size:13px;color:var(--gris)}
 /* Google Maps, transporte y vuelos */
 .vj .pin{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--blue);margin-right:-8px}
+.fecha .pin{flex:none;width:38px;height:44px;display:grid;place-items:center;border:0;padding:0;background:none;color:var(--blue);margin-left:-10px}
+.fecha .pin.edi{color:#1a1714;margin-right:-8px}
+.fecha .pin svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .vj a.cop{display:inline-flex;align-items:center;text-decoration:none}
 .vj .fila .pin+.cop{margin-left:0}
 .vj .bt svg.i{margin-right:8px}.vj .bt span{overflow:hidden;text-overflow:ellipsis}
